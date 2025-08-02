@@ -29,20 +29,28 @@ def get_user_from_form(
     email: EmailStr = Form(..., description="User's email address (required)."),
     password: str = Form(..., min_length=6, description="User's password (min 6 characters, required)."),
     username: Optional[str] = Form(None, description="User's display name (optional)."),
-    birthday: Optional[date] = Form(None, description="User's birthday in YYYY-MM-DD format (optional)."),
-    gender: Optional[GenderEnum] = Form(None, description="User's gender (optional)."),
-    # FastAPI 會在第一時間進行驗證，並可靠地回傳 422 錯誤。
-    zodiac_sign_9: Optional[int] = Form(None, ge=1, le=9, description="User's zodiac sign (1-9, optional).")
+    # 1. 接收原始的字串輸入，而不是直接轉換為 date
+    birthday: Optional[str] = Form(None, description="User's birthday in YYYY-MM-DD format (optional)."),
+    # 2. 接收原始的字串輸入
+    gender: Optional[str] = Form(None, description="User's gender (optional)."),
+    # 3. 接收原始的字串輸入
+    zodiac_sign_9: Optional[str] = Form(None, description="User's zodiac sign (1-9, optional).")
 ) -> UserCreate:
-    # Pydantic 模型現在主要負責將資料打包
-    return UserCreate(
-        email=email,
-        password=password,
-        username=username,
-        birthday=birthday,
-        gender=gender,
-        zodiac_sign_9=zodiac_sign_9
-    )
+    # 4. 手動處理空字串，將其轉換為 None
+    #    只有在值不是空字串時，才將其傳遞給 Pydantic 模型
+    user_data = {
+        "email": email,
+        "password": password,
+        "username": username if username else None,
+        "birthday": birthday if birthday else None,
+        "gender": gender if gender else None,
+        "zodiac_sign_9": zodiac_sign_9 if zodiac_sign_9 else None,
+    }
+
+    # 5. Pydantic 會在這裡進行最終的驗證
+    #    因為空值已經被處理成 None，所以不會再有類型轉換的錯誤
+    return UserCreate(**user_data)
+
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(
