@@ -5,7 +5,7 @@ from pymongo.database import Database
 from datetime import datetime, UTC
 
 from ..utilities.database import get_mongo_db
-from ..utilities.auth import create_access_token
+from ..utilities.auth import create_access_token, create_refresh_token
 from ..utilities.logger_config import logger
 
 router = APIRouter()
@@ -42,7 +42,13 @@ def login(db: Database = Depends(get_mongo_db), form_data: OAuth2PasswordRequest
         {"$set": {"login_time": datetime.now(UTC)}}
     )
 
-    access_token = create_access_token(data={"sub": user["uuid"]})
+    user_uuid = user["uuid"]
+    access_token = create_access_token(data={"sub": user_uuid})
+    refresh_token = create_refresh_token(data={"sub": user_uuid})
     
     logger.info("User %s logged in successfully.", email_for_login)
-    return {"access_token": access_token, "token_type": "bearer"}
+    return {
+        "access_token": access_token, 
+        "refresh_token": refresh_token,
+        "token_type": "bearer"
+    }

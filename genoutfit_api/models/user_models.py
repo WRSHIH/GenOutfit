@@ -1,13 +1,44 @@
 import uuid
 from pydantic import BaseModel, Field, EmailStr, ConfigDict
 from typing import Optional
-from datetime import date, datetime, UTC  # 1. 引入 datetime 和 UTC
+from datetime import date, datetime, UTC
 from enum import Enum
 
 
 class GenderEnum(str, Enum):
     male = "male"
     female = "female"
+
+
+# 解決 ImportError 的關鍵：加入這個模型
+# 用於 API 接收註冊資料
+class UserCreate(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=6)
+    username: Optional[str] = None
+    birthday: Optional[date] = None
+    gender: Optional[GenderEnum] = None
+    zodiac_sign_9: Optional[int] = Field(None, ge=1, le=9)
+
+
+# 用於 API 接收更新資料
+class UserUpdate(BaseModel):
+    username: Optional[str] = None
+    birthday: Optional[date] = None
+    gender: Optional[GenderEnum] = None
+    zodiac_sign_9: Optional[int] = Field(None, ge=1, le=9)
+
+
+# 用於 API 回傳公開的使用者資料
+class UserProfile(BaseModel):
+    uuid: str
+    username: Optional[str] = None
+    email: EmailStr
+    birthday: Optional[date] = None
+    gender: Optional[GenderEnum] = None
+    zodiac_sign_9: Optional[int] = None
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 # 這個模型代表儲存在 MongoDB 中的完整使用者文件結構
@@ -19,10 +50,9 @@ class UserInDB(BaseModel):
     birthday: Optional[date] = None
     gender: Optional[GenderEnum] = None
     zodiac_sign_9: Optional[int] = None
+    
     created_time: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updated_time: datetime = Field(default_factory=lambda: datetime.now(UTC))
-    
-    # 增加登入和登出時間戳，預設為 None
     login_time: Optional[datetime] = None
     logout_time: Optional[datetime] = None
 
