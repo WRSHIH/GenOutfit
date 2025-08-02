@@ -1,9 +1,21 @@
 from fastapi import APIRouter
-from . import register, login, user_profile # 引入新的 profile 模組
+from . import register, login, user_profile, upload_clothes, upload_person
 
+# 這是最上層的 API 路由器
 router = APIRouter()
 
-# 包含所有子路由
-router.include_router(register.router, tags=["Authentication"])
-router.include_router(login.router, tags=["Authentication"])
-router.include_router(user_profile.router, tags=["User"]) 
+# 建立一個專門給認證用的子路由器
+auth_router = APIRouter()
+auth_router.include_router(register.router)
+auth_router.include_router(login.router)
+
+# 建立一個專門給圖片上傳用的子路由器
+images_router = APIRouter()
+images_router.include_router(upload_clothes.router)
+images_router.include_router(upload_person.router)
+
+
+# 將子路由器包含進來，並加上各自的群組前綴
+router.include_router(auth_router, prefix="/auth", tags=["Authentication"])
+router.include_router(images_router, prefix="/images", tags=["Images"])
+router.include_router(user_profile.router, tags=["User"])

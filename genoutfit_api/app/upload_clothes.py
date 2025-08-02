@@ -7,8 +7,9 @@ from ..utilities.auth import get_current_user_uuid # 引入剛剛建立的驗證
 
 router = APIRouter()
 
-@router.post("/api/images/upload/clothes")
-async def upload_clothes(
+# 這裡只定義此端點自己的路徑，即 /clothes
+@router.post("/clothes")
+async def upload_clothes_image(
     user_uuid: str = Depends(get_current_user_uuid), # 透過 Depends 取得 UUID
     file: UploadFile = File(...)
 ) -> Dict[str, str]:

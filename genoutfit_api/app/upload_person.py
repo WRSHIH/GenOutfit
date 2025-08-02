@@ -7,7 +7,8 @@ import io
 
 router = APIRouter()
 
-@router.post("/api/images/upload/person")
+# 這裡只定義此端點自己的路徑，即 /person
+@router.post("/person")
 async def upload_person_image(file: UploadFile = File(...)) -> Dict[str, str]:
     if not file.content_type.startswith('image/'):
         raise HTTPException(status_code=400, detail="File type not supported. Please upload an image.")

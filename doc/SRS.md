@@ -177,11 +177,11 @@
     - GET /api/healty (測試API service是否正常, 無需token)
     - POST /api/auth/register (使用註者冊，無需token)
     - POST /api/auth/login (使用者登入, 無需token, 使用套件FastAPI Users)
-    - POST /api/images/upload/clothes (上傳衣服圖片)
-    - POST /api/images/upload/person (上傳個人照片)
+    - POST /api/images/clothes (上傳衣服圖片)
+    - POST /api/images/person (上傳個人照片)
     - GET /api/recommendations  (獲取服裝推薦，帶有場合/天氣參數)
 
-- 使用 JWT token 驗證（除 /healty, /register, /login）
+- 使用 JWT token 驗證（除 /api/healty, /api/auth/register, /api/auth/login）
 - Core 與 Gemini：使用 HTTP POST 呼叫
 - Core 與 rembg：本地函式呼叫
 - Core 與 MongoDB / Elasticsearch：使用 Python 驅動
@@ -261,4 +261,3 @@
 │    │   └── models/                 # 3D 模型、AI 處理結果、示意圖等
 │    └── lib
 │        └── main.dart               # Flutter 應用程式的主要入口檔案
-```

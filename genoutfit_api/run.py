@@ -15,8 +15,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include the API routes
-app.include_router(router)
+# Include the API routes with a global prefix
+app.include_router(router, prefix="/api")
 
 if __name__ == "__main__":
     # Load environment variables from .env file
