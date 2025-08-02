@@ -71,7 +71,8 @@ def test_register_user_successfully():
     }
 
     # 執行 (Act)
-    response = client.post("/register", json=user_data)
+    # 將 json=user_data 改為 data=user_data，以模擬 application/x-www-form-urlencoded 請求
+    response = client.post("/register", data=user_data)
 
     # 斷言 (Assert)
     assert response.status_code == 201
@@ -105,7 +106,8 @@ def test_register_with_existing_email_fails():
     }
 
     # 執行 (Act)
-    response = client.post("/register", json=new_user_data)
+    # 同樣，將 json=new_user_data 改為 data=new_user_data
+    response = client.post("/register", data=new_user_data)
 
     # 斷言 (Assert)
     assert response.status_code == 400

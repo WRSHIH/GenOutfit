@@ -13,8 +13,12 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 def login(db: Database = Depends(get_mongo_db), form_data: OAuth2PasswordRequestForm = Depends()):
     users_collection = db.users
     
-    # 在 MongoDB 中尋找使用者
-    user = users_collection.find_one({"email": form_data.username}) # OAuth2 form 使用 username 欄位來傳遞 email
+    # OAuth2PasswordRequestForm 要求登入識別碼在 'username' 欄位中。
+    # 我們的系統使用 email 登入，因此將其值賦予一個更清晰的變數名稱。
+    email_for_login = form_data.username
+
+    # 在 MongoDB 中透過 email 尋找使用者
+    user = users_collection.find_one({"email": email_for_login})
 
     if not user or not pwd_context.verify(form_data.password, user["password"]):
         raise HTTPException(
