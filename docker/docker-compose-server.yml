@@ -40,7 +40,7 @@ services:
       dockerfile: Dockerfile
     container_name: genoutfit_api
     ports:
-      - "8000:8000"
+      - "${API_PORT}:8000"
     depends_on:
       - mongodb
       - elasticsearch
