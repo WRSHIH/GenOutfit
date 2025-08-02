@@ -4,12 +4,22 @@ from passlib.context import CryptContext
 from pymongo.database import Database
 
 from ..utilities.database import get_mongo_db
-from ..utilities.auth import create_access_token # 假設 auth.py 中有此函式
+from ..utilities.auth import create_access_token
 
 router = APIRouter()
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-@router.post("/login", status_code=status.HTTP_200_OK)
+# 透過 description 參數，在 Swagger UI 中加入清晰的說明
+@router.post(
+    "/login", 
+    status_code=status.HTTP_200_OK,
+    summary="User Login",
+    description="""
+Handles user login and returns a JWT access token.
+
+**Important**: In the form below, please enter your **email address** in the `username` field.
+"""
+)
 def login(db: Database = Depends(get_mongo_db), form_data: OAuth2PasswordRequestForm = Depends()):
     users_collection = db.users
     

@@ -14,8 +14,12 @@ images_router = APIRouter()
 images_router.include_router(upload_clothes.router)
 images_router.include_router(upload_person.router)
 
+# 建立一個專門給使用者資訊用的子路由器
+user_router = APIRouter()
+user_router.include_router(user_profile.router)
+
 
 # 將子路由器包含進來，並加上各自的群組前綴
 router.include_router(auth_router, prefix="/auth", tags=["Authentication"])
 router.include_router(images_router, prefix="/images", tags=["Images"])
-router.include_router(user_profile.router, tags=["User"])
+router.include_router(user_router, prefix="/user", tags=["User"])

@@ -1,11 +1,13 @@
-from datetime import datetime, timedelta, UTC # 1. 從 datetime 引入 UTC
+from datetime import datetime, timedelta, UTC
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
 
 from .config import settings # 從上層 config.py 引入設定
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/login") # 指向登入 API 的完整路徑
+# 根據您在 routes.py 中的設定，登入的完整路徑是 /api/auth/login
+# 我們需要更新這裡的 tokenUrl
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
 def get_current_user_uuid(token: str = Depends(oauth2_scheme)):
     credentials_exception = HTTPException(

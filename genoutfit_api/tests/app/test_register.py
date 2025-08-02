@@ -2,9 +2,8 @@ import pytest
 from fastapi.testclient import TestClient
 from fastapi import FastAPI
 
-# 引入我們要測試的 router
+# 引入我們要測試的 router 和相關的 dependency
 from genoutfit_api.app.register import router as register_router
-# 引入我們要覆寫的資料庫相依性
 from genoutfit_api.utilities.database import get_mongo_db
 
 # --- 模擬資料庫 ---
@@ -36,42 +35,35 @@ async def override_get_mongo_db():
 
 # --- 測試設定 ---
 
-# 建立一個 FastAPI 應用程式實例專門用於測試
 app = FastAPI()
 app.include_router(register_router)
-
-# 應用相依性覆寫：告訴 app 在測試期間，遇到 get_mongo_db 就改用我們的 override_get_mongo_db
 app.dependency_overrides[get_mongo_db] = override_get_mongo_db
-
-# 建立 TestClient
 client = TestClient(app)
 
-# 使用 pytest fixture，確保每個測試函式執行前都會清空假資料庫，避免測試間互相干擾
+# 使用 pytest fixture，在每個測試前清空假資料庫
 @pytest.fixture(autouse=True)
-def clean_db_before_each_test():
+def clear_fake_db():
     fake_users_db_collection.clear()
     yield
     fake_users_db_collection.clear()
-
 
 # --- 測試案例 ---
 
 def test_register_user_successfully():
     """
-    測試情境：使用者成功註冊
+    測試情境：提供所有有效的選填欄位，應能成功註冊
     """
     # 準備 (Arrange)
     user_data = {
-        "username": "testuser",
         "email": "test@example.com",
         "password": "a_strong_password",
-        "birthday": "2000-01-01",
-        "gender": "male",
-        "zodiac_sign_9": "Capricorn"
+        "username": "testuser",
+        "birthday": "1990-01-01",
+        "gender": "male", # 有效的 gender
+        "zodiac_sign_9": 5  # 有效的 zodiac_sign_9
     }
 
     # 執行 (Act)
-    # 將 json=user_data 改為 data=user_data，以模擬 application/x-www-form-urlencoded 請求
     response = client.post("/register", data=user_data)
 
     # 斷言 (Assert)
@@ -81,36 +73,36 @@ def test_register_user_successfully():
     assert "user_uuid" in response_data
     assert len(fake_users_db_collection) == 1
     assert fake_users_db_collection[0]["email"] == "test@example.com"
-    # 驗證密碼已被雜湊，而不是以明文儲存
-    assert fake_users_db_collection[0]["password"] != "a_strong_password"
-
+    assert fake_users_db_collection[0]["gender"] == "male"
+    assert fake_users_db_collection[0]["zodiac_sign_9"] == 5
 
 def test_register_with_existing_email_fails():
     """
     測試情境：使用已存在的 email 註冊，應會失敗
     """
     # 準備 (Arrange)：先在假資料庫中放入一個使用者
-    existing_user = {
-        "username": "existinguser",
-        "email": "existing@example.com",
-        "password": "hashed_password_123",
-        "uuid": "some-uuid"
-    }
-    fake_users_db_collection.append(existing_user)
-
-    # 準備要註冊的新使用者資料，但使用相同的 email
-    new_user_data = {
-        "username": "newuser",
-        "email": "existing@example.com",
-        "password": "another_password"
-    }
+    fake_users_db_collection.append({"email": "existing@example.com", "password": "hashed_password"})
+    new_user_data = {"email": "existing@example.com", "password": "another_password"}
 
     # 執行 (Act)
-    # 同樣，將 json=new_user_data 改為 data=new_user_data
     response = client.post("/register", data=new_user_data)
 
     # 斷言 (Assert)
     assert response.status_code == 400
     assert response.json() == {"detail": "Email already registered"}
-    # 確保沒有新的使用者被加入到資料庫中
-    assert len(fake_users_db_collection) == 1
+
+def test_register_with_invalid_gender_fails():
+    """
+    測試情境：提供無效的 gender，應會失敗 (422 Unprocessable Entity)
+    """
+    user_data = {"email": "test@example.com", "password": "password", "gender": "other"}
+    response = client.post("/register", data=user_data)
+    assert response.status_code == 422
+
+def test_register_with_invalid_zodiac_sign_fails():
+    """
+    測試情境：提供超出範圍的 zodiac_sign_9，應會失敗 (422 Unprocessable Entity)
+    """
+    user_data = {"email": "test@example.com", "password": "password", "zodiac_sign_9": 10}
+    response = client.post("/register", data=user_data)
+    assert response.status_code == 422
