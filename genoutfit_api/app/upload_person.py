@@ -1,28 +1,30 @@
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
 from fastapi.responses import JSONResponse
 from typing import Dict
 import os
-from PIL import Image
-import io
+import uuid
+from ..utilities.auth import get_current_user_uuid # 1. 引入驗證函式
 
 router = APIRouter()
 
 # 這裡只定義此端點自己的路徑，即 /person
 @router.post("/person")
-async def upload_person_image(file: UploadFile = File(...)) -> Dict[str, str]:
+async def upload_person_image(
+    user_uuid: str = Depends(get_current_user_uuid), # 2. 透過 Depends 取得 UUID，強制要求 Token
+    file: UploadFile = File(...)
+) -> Dict[str, str]:
     if not file.content_type.startswith('image/'):
         raise HTTPException(status_code=400, detail="File type not supported. Please upload an image.")
 
-    try:
-        # Read the image file
-        image_data = await file.read()
-        image = Image.open(io.BytesIO(image_data))
+    upload_dir = "uploads/person"
+    os.makedirs(upload_dir, exist_ok=True)
 
-        # Save the image to a designated directory
-        save_path = os.path.join("uploads", file.filename)
-        image.save(save_path)
+    # 使用 UUID 和原始副檔名來命名檔案
+    file_extension = os.path.splitext(file.filename)[1]
+    new_filename = f"{user_uuid}{file_extension}"
+    file_path = os.path.join(upload_dir, new_filename)
 
-        return JSONResponse(content={"message": "Image uploaded successfully", "file_path": save_path})
+    with open(file_path, "wb") as f:
+        f.write(await file.read())
 
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"An error occurred while uploading the image: {str(e)}")
+    return JSONResponse(content={"message": "File uploaded successfully", "file_path": file_path})

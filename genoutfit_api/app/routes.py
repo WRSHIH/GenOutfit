@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from . import register, login, user_profile, upload_clothes, upload_person
+from . import register, login, user_profile, upload_clothes, upload_person, logout # 1. 引入 logout
 
 # 這是最上層的 API 路由器
 router = APIRouter()
@@ -8,6 +8,7 @@ router = APIRouter()
 auth_router = APIRouter()
 auth_router.include_router(register.router)
 auth_router.include_router(login.router)
+auth_router.include_router(logout.router) 
 
 # 建立一個專門給圖片上傳用的子路由器
 images_router = APIRouter()

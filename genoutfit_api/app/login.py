@@ -2,15 +2,15 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from passlib.context import CryptContext
 from pymongo.database import Database
+from datetime import datetime, UTC
 
 from ..utilities.database import get_mongo_db
 from ..utilities.auth import create_access_token
-from ..utilities.logger_config import logger # 修正 import 路徑
+from ..utilities.logger_config import logger
 
 router = APIRouter()
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-# 透過 description 參數，在 Swagger UI 中加入清晰的說明
 @router.post(
     "/login", 
     status_code=status.HTTP_200_OK,
@@ -36,6 +36,12 @@ def login(db: Database = Depends(get_mongo_db), form_data: OAuth2PasswordRequest
             headers={"WWW-Authenticate": "Bearer"},
         )
     
+    # 更新 login_time
+    users_collection.update_one(
+        {"uuid": user["uuid"]},
+        {"$set": {"login_time": datetime.now(UTC)}}
+    )
+
     access_token = create_access_token(data={"sub": user["uuid"]})
     
     logger.info("User %s logged in successfully.", email_for_login)

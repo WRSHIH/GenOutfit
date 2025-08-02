@@ -1,14 +1,14 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, EmailStr, Field # 1. 引入 Field
+from pydantic import BaseModel, EmailStr, Field
 from typing import Optional
-from datetime import date
+from datetime import date, datetime, UTC # 1. 引入 datetime 和 UTC
 from pymongo.database import Database
 
 # 引入共用模組
 from ..utilities.database import get_mongo_db
 from ..utilities.auth import get_current_user_uuid
 from ..models.user_models import GenderEnum
-from ..utilities.logger_config import logger # 修正 import 路徑
+from ..utilities.logger_config import logger
 
 router = APIRouter()
 
@@ -45,6 +45,9 @@ def update_user_profile(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="No update data provided"
         )
+
+    # 2. 在更新資料中，手動加入目前的 UTC 時間到 updated_time 欄位
+    update_data["updated_time"] = datetime.now(UTC)
 
     result = users_collection.update_one(
         {"uuid": user_uuid},
