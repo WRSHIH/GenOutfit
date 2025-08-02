@@ -14,17 +14,22 @@ from genoutfit_api.utilities import config
 
 fake_users_db_collection = []
 TEST_USER_UUID = "test-user-uuid-456"
-# 假設測試圖片的路徑
 TEST_IMAGE_PATH = Path(__file__).parent.parent / "data" / "person.png"
 
 # 模擬 Pymongo 的 Collection 物件
 class MockMongoCollection:
-    def update_one(self, filter_query, update_data):
-        uuid_to_find = filter_query.get("uuid")
+    # 新增：模擬 find_one 以支援 GET 端點
+    def find_one(self, query):
+        uuid_to_find = query.get("uuid")
         for user in fake_users_db_collection:
             if user.get("uuid") == uuid_to_find:
-                user.update(update_data.get("$set", {}))
-                return
+                return user
+        return None
+
+    def update_one(self, filter_query, update_data):
+        user = self.find_one(filter_query)
+        if user:
+            user.update(update_data.get("$set", {}))
 
 # 模擬 Pymongo 的 Database 物件
 class MockDatabase:
@@ -51,29 +56,29 @@ client = TestClient(app)
 # 使用 pytest fixture，在每個測試前準備好環境
 @pytest.fixture
 def setup_test_environment(monkeypatch, tmp_path: Path):
-    # 1. 準備一個假的使用者資料
     fake_users_db_collection.clear()
     fake_users_db_collection.append({"uuid": TEST_USER_UUID, "front_image": None})
 
-    # 2. 模擬 rembg.remove 函式
     fake_removed_bg_content = b"fake_image_data_no_bg"
     monkeypatch.setattr("genoutfit_api.app.person_image.remove", lambda data: fake_removed_bg_content)
 
-    # 3. 使用 tmp_path 來模擬圖片儲存目錄
     monkeypatch.setattr(config.settings, 'OUTFIT_IMAGE_DIR', str(tmp_path))
     
-    yield fake_removed_bg_content
+    yield {
+        "removed_bg_content": fake_removed_bg_content,
+        "tmp_path": tmp_path
+    }
     
     fake_users_db_collection.clear()
 
-# --- 測試案例 ---
+# --- POST 測試案例 ---
 
 def test_upload_person_image_successfully(setup_test_environment):
     """
     測試情境：使用真實的圖片檔案成功上傳
     """
     # 準備 (Arrange)
-    fake_removed_bg_content = setup_test_environment
+    fake_removed_bg_content = setup_test_environment["removed_bg_content"]
     
     # 檢查測試圖片是否存在
     if not TEST_IMAGE_PATH.is_file():
@@ -90,8 +95,6 @@ def test_upload_person_image_successfully(setup_test_environment):
     # 驗證檔案系統
     expected_dir = Path(config.settings.OUTFIT_IMAGE_DIR) / TEST_USER_UUID
     expected_file_path = expected_dir / "front_image.png"
-    assert expected_dir.is_dir()
-    assert expected_file_path.is_file()
     assert expected_file_path.read_bytes() == fake_removed_bg_content
 
     # 驗證資料庫
@@ -138,3 +141,58 @@ def test_upload_with_rembg_error(setup_test_environment, monkeypatch):
 
     assert response.status_code == 500
     assert "An error occurred during file processing" in response.json()["detail"]
+
+# --- 新增：GET 測試案例 ---
+
+def test_download_person_image_successfully(setup_test_environment):
+    """
+    測試情境：成功下載已存在的圖片
+    """
+    # 準備 (Arrange)
+    tmp_path = setup_test_environment["tmp_path"]
+    fake_image_content = b"this is the image content"
+    
+    # 在暫存目錄中建立一個假圖片，並更新資料庫紀錄
+    user_image_dir = tmp_path / TEST_USER_UUID
+    user_image_dir.mkdir()
+    image_path = user_image_dir / "front_image.png"
+    image_path.write_bytes(fake_image_content)
+    
+    fake_users_db_collection[0]["front_image"] = str(image_path)
+
+    # 執行 (Act)
+    response = client.get("/person")
+
+    # 斷言 (Assert)
+    assert response.status_code == 200
+    assert response.content == fake_image_content
+    assert response.headers["content-type"] == "image/png"
+
+def test_download_image_not_found_in_db(setup_test_environment):
+    """
+    測試情境：資料庫中沒有圖片路徑，應回傳 404
+    """
+    # 準備 (Arrange) - fixture 預設就是沒有 front_image 路徑
+    
+    # 執行 (Act)
+    response = client.get("/person")
+
+    # 斷言 (Assert)
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Person image not found."}
+
+def test_download_image_not_found_on_disk(setup_test_environment):
+    """
+    測試情境：資料庫有路徑但檔案不存在，應回傳 404
+    """
+    # 準備 (Arrange)
+    tmp_path = setup_test_environment["tmp_path"]
+    non_existent_path = tmp_path / TEST_USER_UUID / "non_existent.png"
+    fake_users_db_collection[0]["front_image"] = str(non_existent_path)
+
+    # 執行 (Act)
+    response = client.get("/person")
+
+    # 斷言 (Assert)
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Image file not found on server."}

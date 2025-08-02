@@ -1,5 +1,5 @@
 from fastapi import APIRouter, UploadFile, File, HTTPException, Depends, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse # 1. 引入 FileResponse
 from typing import Dict
 import os
 from rembg import remove # 1. 引入 rembg
@@ -77,3 +77,44 @@ async def upload_person_image(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An error occurred during file processing."
         )
+
+@router.get(
+    "/person",
+    summary="Download Person's Image",
+    response_class=FileResponse,
+    responses={
+        200: {
+            "content": {"image/png": {}},
+            "description": "Returns the user's background-removed image as a PNG file."
+        },
+        404: {
+            "description": "Image not found for the user."
+        }
+    }
+)
+async def download_person_image(
+    user_uuid: str = Depends(get_current_user_uuid),
+    db: Database = Depends(get_mongo_db)
+):
+    """
+    Downloads the background-removed front image for the authenticated user.
+    """
+    logger.info("User %s is requesting to download their person image.", user_uuid)
+    
+    # 步驟 1: 從 MongoDB 取得圖片路徑
+    users_collection = db.users
+    user_document = users_collection.find_one({"uuid": user_uuid})
+
+    if not user_document or not user_document.get("front_image"):
+        logger.warning("User %s requested an image, but no path was found in the database.", user_uuid)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Person image not found.")
+
+    image_path = user_document["front_image"]
+
+    # 步驟 2: 檢查檔案是否存在並回傳
+    if os.path.exists(image_path):
+        logger.info("Found image for user %s at path %s. Sending file.", user_uuid, image_path)
+        return FileResponse(path=image_path, media_type="image/png", filename="person_image.png")
+    else:
+        logger.error("Image path %s found in DB for user %s, but file does not exist on disk.", image_path, user_uuid)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image file not found on server.")
