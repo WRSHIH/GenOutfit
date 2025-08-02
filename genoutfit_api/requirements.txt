@@ -1,11 +1,13 @@
 dotenv
 fastapi
+onnxruntime
 Pillow
 passlib[bcrypt]
 pydantic[email]
 pymongo
 python-jose[cryptography]
 python-multipart
+rembg
 uvicorn
 uuid
 

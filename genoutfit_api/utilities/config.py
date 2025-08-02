@@ -16,14 +16,14 @@ class Settings:
 
     # Database Settings
     MONGO_USER: str = os.getenv("MONGO_INITDB_ROOT_USERNAME")
-    MONGO_PASSWORD: str = os.getenv("MONGO_INITDB_ROOT_PASSWORD")
-    # 預設為 'localhost'，可以被 .env 中的 MONGO_HOST 覆寫
-    MONGO_HOST: str = os.getenv("MONGO_HOST", "localhost") 
+    MONGO_PASS: str = os.getenv("MONGO_INITDB_ROOT_PASSWORD")
+    MONGO_HOST: str = os.getenv("MONGO_HOST", "mongodb")
     MONGO_PORT: int = int(os.getenv("MONGO_PORT", 27017))
-    
+    MONGO_DB_NAME: str = os.getenv("MONGO_DB_NAME", "genoutfit_db")
+
     # 使用讀取到的變數來建立 MongoDB 連線字串
     # ?authSource=admin 是必要的，因為我們是用 root 使用者進行認證
-    MONGO_DETAILS: str = f"mongodb://{MONGO_USER}:{MONGO_PASSWORD}@{MONGO_HOST}:{MONGO_PORT}/?authSource=admin"
+    MONGO_DETAILS: str = f"mongodb://{MONGO_USER}:{MONGO_PASS}@{MONGO_HOST}:{MONGO_PORT}/?authSource=admin"
 
     # 2. 加入日誌相關設定
     LOG_LEVEL: str = os.getenv('LOG_LEVEL', 'INFO').upper()
@@ -32,5 +32,8 @@ class Settings:
     LOG_FILE_BACKUP_COUNT: int = int(os.getenv('LOG_FILE_BACKUP_COUNT', 7))
     LOG_FILE_DIR: str = os.getenv('LOG_FILE_DIR', 'logs')
     LOG_FILE_NAME: str = os.getenv('LOG_FILE_NAME', f"app_{datetime.date.today().strftime('%Y%m%d')}.log")
+
+    # 新增：圖片儲存路徑
+    OUTFIT_IMAGE_DIR: str = os.getenv("OUTFIT_IMAGE_DIR", "uploads/outfits")
 
 settings = Settings()

@@ -48,6 +48,7 @@ venv.bak/
 Thumbs.db          # Windows specific
 
 # Logs and databases
+logs/
 *.log
 *.sqlite
 *.db-journal
@@ -62,3 +63,6 @@ htmlcov/
 *~
 *.bak
 *.swp
+
+# Other app produced files
+uploads/

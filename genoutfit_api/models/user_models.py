@@ -54,7 +54,8 @@ class UserInDB(BaseModel):
     birthday: Optional[date] = None
     gender: Optional[GenderEnum] = None
     zodiac_sign_9: Optional[int] = None
-    
+    front_image: Optional[str] = None
+
     created_time: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updated_time: datetime = Field(default_factory=lambda: datetime.now(UTC))
     login_time: Optional[datetime] = None
