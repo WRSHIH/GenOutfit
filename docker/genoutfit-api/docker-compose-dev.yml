@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  genoutfit-api:
+    build:
+      context: ../../genoutfit_api
+      dockerfile: target/Dockerfile
+    ports:
+      - "8000:80"
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - MONGODB_URL=${MONGODB_URL}
+      - ELASTICSEARCH_URL=${ELASTICSEARCH_URL}
+      - JWT_SECRET=${JWT_SECRET}
+    volumes:
+      - ../../genoutfit_api:/app
+    depends_on:
+      - mongodb
+      - elasticsearch
+
+  mongodb:
+    image: mongo:latest
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+
+  elasticsearch:
+    image: elasticsearch:7.10.1
+    ports:
+      - "9200:9200"
+    environment:
+      - discovery.type=single-node
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+
+volumes:
+  mongodb_data:
+  elasticsearch_data:

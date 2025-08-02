@@ -1,0 +1,23 @@
+version: '3.7'
+
+services:
+  elasticsearch:
+    image: elasticsearch:7.10.1
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - esdata:/usr/share/elasticsearch/data
+    networks:
+      - es_network
+
+volumes:
+  esdata:
+    driver: local
+
+networks:
+  es_network:
+    driver: bridge

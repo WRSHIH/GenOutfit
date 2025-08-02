@@ -1,0 +1,17 @@
+dotenv
+fastapi
+Pillow
+passlib[bcrypt]
+pydantic[email]
+pymongo
+python-jose[cryptography]
+python-multipart
+uvicorn
+uuid
+
+#for testing
+async_timeout
+httpx
+plotly
+pytest_asyncio
+pytest

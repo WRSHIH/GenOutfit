@@ -1,0 +1,64 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.pyc
+*.pyd
+*.pyo
+*.egg-info/
+.pytest_cache/
+
+# Distributions and packaging
+dist/
+build/
+*.egg
+*.whl
+
+# Virtual environment
+.venv/
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Environment variables and sensitive files
+.env
+.flaskenv
+.vscode/           # VS Code settings (optional, sometimes useful to share)
+*.key
+*.pem
+*.sqlite3
+*.db
+
+# Specific to Jupyter Notebooks
+.ipynb_checkpoints/
+
+# MyPy
+.mypy_cache/
+
+# Pyright
+.pyright/
+
+# IDE-specific files
+.idea/             # IntelliJ IDEA / PyCharm
+*.iml
+*.iws
+*.ipr
+*.project
+.DS_Store          # macOS specific
+Thumbs.db          # Windows specific
+
+# Logs and databases
+*.log
+*.sqlite
+*.db-journal
+
+# Testing and Coverage
+.coverage
+.coverage.*
+htmlcov/
+.nox/
+
+# Other temporary files
+*~
+*.bak
+*.swp

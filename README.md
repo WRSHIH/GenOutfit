@@ -1,2 +1,51 @@
-# genoutfit
-It is an AI outfit recommentation for personal 
+# AI衣櫃 (GenOutfit) 專案說明
+
+## 簡介
+AI衣櫃 (GenOutfit) 是一個基於人工智慧的行動應用程式，旨在幫助使用者管理個人衣櫃並提供個性化的服裝搭配建議。透過圖像處理和AI分析，使用者可以獲得虛擬試穿的體驗，並根據場合、天氣和個人喜好獲得推薦。
+
+## 功能
+- 使用者帳戶管理（登入/註冊）
+- 上傳個人全身照片及單件服裝照片
+- 背景移除功能
+- 服裝自動標籤（類別、顏色、型式等）
+- 基於場合、天氣與星座運勢的服裝推薦
+- 生成推薦搭配的自然語言描述
+- 2.5D 虛擬試穿呈現
+
+## 技術架構
+- **前端**: 使用 Flutter 開發，支援 Android 和 iOS 平台
+- **後端**: 基於 Python 的 FastAPI 框架
+- **資料庫**: MongoDB 和 Elasticsearch
+- **AI 服務**: 使用 rembg 進行背景移除，Gemini 2.5 Pro 提供服裝推薦
+
+## 專案結構
+```
+genoutfit
+├── .env                           # 環境變數設定檔
+├── .gitignore                     # Git 忽略規則
+├── Makefile                       # 自動化腳本工具
+├── README.md                      # 專案說明文件
+├── docker/                        # Docker 相關設定
+│   ├── ...
+├── doc/                          # 專案文件
+│   └── SRS.md                     # 軟體需求規格書
+├── genoutfit_api/                # 後端 FastAPI API 主程式碼目錄
+│   ├── ...
+└── genoutfit_app/                # Flutter 前端應用主目錄
+    ├── ...
+```
+
+## 安裝與執行
+1. 確保已安裝 Docker 和 Docker Compose。
+2. 設定環境變數於 `.env` 檔案中。
+3. 使用以下命令啟動所有服務：
+   ```
+   docker-compose -f docker/docker-compose-server.yml up
+   ```
+4. 前往 `http://localhost` 以訪問應用程式。
+
+## 貢獻
+歡迎任何形式的貢獻！請參考專案的貢獻指南以獲取更多資訊。
+
+## 授權
+本專案採用 MIT 授權條款。詳情請參閱 LICENSE 檔案。
