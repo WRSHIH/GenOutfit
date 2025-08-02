@@ -7,7 +7,8 @@ from pymongo.database import Database
 # 引入共用模組
 from ..utilities.database import get_mongo_db
 from ..utilities.auth import get_current_user_uuid
-from ..models.user_models import GenderEnum 
+from ..models.user_models import GenderEnum
+from ..utilities.logger_config import logger # 修正 import 路徑
 
 router = APIRouter()
 
@@ -33,34 +34,31 @@ def update_user_profile(
     db: Database = Depends(get_mongo_db),
     user_uuid: str = Depends(get_current_user_uuid)
 ):
-    """
-    Update the profile of the currently authenticated user.
-    """
+    logger.info("User %s attempting to update profile.", user_uuid)
     users_collection = db.users
 
-    # 6. 使用 .model_dump() 並排除未設定的欄位，Pydantic V2 的標準做法
     update_data = user_update.model_dump(exclude_unset=True)
 
-    # 如果更新字典是空的，表示使用者沒有傳入任何要更新的欄位
     if not update_data:
+        logger.warning("User %s provided no data to update.", user_uuid)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="No update data provided"
         )
 
-    # 在 MongoDB 中執行更新操作
     result = users_collection.update_one(
         {"uuid": user_uuid},
         {"$set": update_data}
     )
 
-    # 如果找不到對應的 user (雖然在 token 驗證後不太可能發生)
     if result.matched_count == 0:
+        # 雖然不太可能發生，但還是加上日誌
+        logger.error("Attempted to update profile for non-existent user UUID: %s", user_uuid)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found"
         )
 
-    # 取得更新後的使用者文件並回傳
     updated_user = users_collection.find_one({"uuid": user_uuid})
+    logger.info("User %s successfully updated profile with data: %s", user_uuid, list(update_data.keys()))
     return updated_user

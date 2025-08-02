@@ -143,7 +143,7 @@
 ### 4.4 可維護性
 - 模組化程式碼
 - 使用環境變數配置外部服務
-- 適當日誌記錄
+- 適當日誌記錄，使用log時不要採用 f-string(formatted string literals)，須採用格式化運算子(formatting operator) 
 
 ### 4.5 可擴展性
 - Core Service 可水平擴展

@@ -7,8 +7,8 @@ from typing import Optional
 
 # 修正後的 import 路徑
 from ..utilities.database import get_mongo_db
-# 1. 從 user_models 引入 UserInDB 和 GenderEnum
 from ..models.user_models import UserInDB, GenderEnum
+from ..utilities.logger_config import logger # 修正 import 路徑
 
 router = APIRouter()
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -49,9 +49,11 @@ def register(
     db: Database = Depends(get_mongo_db),
     user: UserCreate = Depends(get_user_from_form)
 ):
+    logger.info("Registration attempt for email: %s", user.email)
     users_collection = db.users
     
     if users_collection.find_one({"email": user.email}):
+        logger.warning("Registration failed: Email %s already exists.", user.email)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Email already registered"
@@ -64,7 +66,7 @@ def register(
         password=hashed_password
     )
     
-    # Pydantic 會自動將 Enum 轉為字串 "male" 或 "female"
     users_collection.insert_one(new_user_dao.model_dump(mode="json"))
-
+    
+    logger.info("User %s registered successfully with UUID: %s", user.email, new_user_dao.uuid)
     return {"message": "User registered successfully", "user_uuid": new_user_dao.uuid}
