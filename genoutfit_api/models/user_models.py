@@ -28,6 +28,10 @@ class UserUpdate(BaseModel):
     gender: Optional[GenderEnum] = None
     zodiac_sign_9: Optional[int] = Field(None, ge=1, le=9)
 
+# 新增：用於 API 接收密碼變更資料
+class PasswordUpdate(BaseModel):
+    current_password: str
+    new_password: str = Field(..., min_length=6)
 
 # 用於 API 回傳公開的使用者資料
 class UserProfile(BaseModel):
