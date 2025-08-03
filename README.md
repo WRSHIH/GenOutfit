@@ -35,17 +35,48 @@ genoutfit
     ├── ...
 ```
 
-## 安裝與執行
-1. 確保已安裝 Docker 和 Docker Compose。
-2. 設定環境變數於 `.env` 檔案中。
-3. 使用以下命令啟動所有服務：
-   ```
-   docker-compose -f docker/docker-compose-server.yml up
-   ```
-4. 前往 `http://localhost` 以訪問應用程式。
+## Setup Instructions
+    The setup instructions is for Linux. You can install WSL on Microsoft Windows.
 
-## 貢獻
-歡迎任何形式的貢獻！請參考專案的貢獻指南以獲取更多資訊。
+1. **Clone the repository:**
+    - login your GitHub account
+    - entry Setting > Developer settings > Personal access tokens > Tokens (classic)
+    - click *Generate new token*
+    - set the name of token, expire time
+    - click "Generate token* to get a new token, please save it, it only shows one time. You will need it to clone a respository.
 
-## 授權
-本專案採用 MIT 授權條款。詳情請參閱 LICENSE 檔案。
+    ```
+    git clone <repository-url>(https)
+    ```
+
+2. **Install MiniConda :**
+    If you just wana try it without development, you can skip 1t.    
+    ```
+    make install-miniconda
+    ```
+3. **Install Docker:**
+    If you have docker already or you don't wana using docker, you can skip this step.
+    ```
+    ./scripts/install-docker.sh
+    ```
+4. **Create a developing environment:**
+    ```
+    make dev-init
+    ```
+5. **Activate the virtual environment:**
+    IF you don't develop the appilicaion, please skip it. 
+    ```
+    conda activate ./.venv
+    ```
+7. **Configurate the keys:**
+    If you just wana try it without let it workable, you can skip it.
+    ```
+    cp flask-rest-api/.env_temp flask-rest-api/.env
+    ```
+    edit .env file
+
+
+## Usage
+
+1. Once the application is running, you can access the API endpoints on http://localhost:8000/doc. 
+2. You can use 'make help' to know other actions in Makefile and how to use them.

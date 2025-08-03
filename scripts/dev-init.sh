@@ -43,16 +43,16 @@ mkdir -p ./.venv
 
 # Create the conda environment with Python 3.11.13
 # The -y flag automatically answers yes to prompts
-conda create --prefix ./.venv python=3.11.13 -y
+conda create --prefix ./.venv python=3.12.11 -y
 
 # Activate the newly created conda environment
 conda activate ./.venv
 
 echo "Installing the required packages from environment.yml..."
 
-# Update the conda environment with packages listed in environment.yml
-# The --prune flag removes packages not specified in the environment file
-conda env update --prefix ./.venv --file flask-rest-api/environment.yml --prune
+python -m pip install -r requirements.txt
 
 echo "Development environment initialization complete."
 echo "To activate the environment, run: conda activate ./.venv"
+
+
