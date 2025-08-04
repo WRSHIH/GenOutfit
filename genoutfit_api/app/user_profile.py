@@ -1,16 +1,43 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, EmailStr, Field
-from typing import Optional
-from datetime import date, datetime, UTC # 1. 引入 datetime 和 UTC
 from pymongo.database import Database
+from typing import Dict, Optional
+from datetime import date
+# 新增：從 pydantic 匯入 BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field
 
-# 引入共用模組
-from ..utilities.database import get_mongo_db
-from ..utilities.auth import get_current_user_uuid
-from ..models.user_models import GenderEnum
-from ..utilities.logger_config import logger
+# 將 from ..utilities... 和 from ..models... 改為絕對路徑
+from utilities.database import get_mongo_db
+from utilities.auth import get_current_user_uuid
+from utilities.logger_config import logger
+# 修正：直接在這裡定義模型，或者從 models.user_models 匯入
+from models.user_models import UserProfileUpdate, UserProfileResponse, GenderEnum
+
 
 router = APIRouter()
+
+@router.get(
+    "/profile",
+    response_model=UserProfileResponse,
+    summary="Get User Profile"
+)
+def get_user_profile(
+    db: Database = Depends(get_mongo_db),
+    user_uuid: str = Depends(get_current_user_uuid)
+):
+    logger.info("User %s requested profile information.", user_uuid)
+    users_collection = db.users
+
+    user_profile = users_collection.find_one({"uuid": user_uuid})
+
+    if not user_profile:
+        logger.warning("Profile not found for user UUID: %s", user_uuid)
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Profile not found"
+        )
+
+    logger.info("User %s retrieved profile information.", user_uuid)
+    return user_profile
 
 # Pydantic 模型：定義使用者可以更新的欄位 (全部設為可選)
 class UserUpdate(BaseModel):

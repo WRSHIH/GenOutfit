@@ -39,29 +39,28 @@ dev-init: ## Initializing the environment to run applications for development wi
 
 
 .PHONY: run-api
-run-api: ## Start up the Stock REST API service by python code directly without docker cantainer
+run-api: ## Run the FastAPI application locally for development
 	@echo "make sure that you have activated the ./.venv virtual environmnent"
 	@echo "if yue are not in the ./.venv virtual environmnent, pleasae run 'conda activate ./.venv' first."
-	@uvicorn genoutfit_api.run:app --reload
+	@uvicorn run:app --reload --app-dir genoutfit_api --host localhost --port 8080 --workers 1 --log-level info
 
 .PHONY: dev-up
-dev-up: ## Start the developing containers for try the application or verifying the docker container
-	cd $(DOCKER_PATH)/genoutfit && docker compose -p $(COMPOSE_PROJECT_NAME) -f docker-compose-dev.yml up -d
-	cd $(DOCKER_PATH)/genoutfit && docker compose -p $(COMPOSE_PROJECT_NAME) -f docker-compose-dev.yml logs -f --tail=500
+dev-up: ## Start all services for development using Docker Compose
+	cd $(DOCKER_PATH)/genoutfit-api && docker compose -p $(COMPOSE_PROJECT_NAME) -f docker-compose-dev.yml up -d
+	cd $(DOCKER_PATH)/genoutfit-api && docker compose -p $(COMPOSE_PROJECT_NAME) -f docker-compose-dev.yml logs -f --tail=500
 
-# Restarting all docker containers for developing docker conatainers
 .PHONY: dev-restart
 dev-restart: ## Restart the dev containers and show the latest 500 logs
-	cd $(DOCKER_PATH)/genoutfit && docker compose -p stock -f docker-compose-dev.yml restart
-	cd $(DOCKER_PATH)/genoutfit && docker compose -p stock -f docker-compose-dev.yml logs -f --tail=500
+	cd $(DOCKER_PATH)/genoutfit-api && docker compose -p stock -f docker-compose-dev.yml restart
+	cd $(DOCKER_PATH)/genoutfit-api && docker compose -p stock -f docker-compose-dev.yml logs -f --tail=500
 
 .PHONY: dev-stop
 dev-stop: ## Stop the developing docker containers
-	cd $(DOCKER_PATH)/genoutfit && docker compose -p $(COMPOSE_PROJECT_NAME) -f docker-compose-dev.yml stop
+	cd $(DOCKER_PATH)/genoutfit-api && docker compose -p $(COMPOSE_PROJECT_NAME) -f docker-compose-dev.yml stop
 
 .PHONY: dev-down
 dev-down: ## Stop and remove the developing containers and related resources
-	cd $(DOCKER_PATH)/genoutfit && docker compose -p $(COMPOSE_PROJECT_NAME) -f docker-compose-dev.yml down -v --remove-orphans
+	cd $(DOCKER_PATH)/genoutfit-api && docker compose -p $(COMPOSE_PROJECT_NAME) -f docker-compose-dev.yml down -v --remove-orphans
 
 
 .PHONY: nginx-up

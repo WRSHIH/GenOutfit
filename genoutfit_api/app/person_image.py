@@ -5,10 +5,10 @@ import os
 from rembg import remove # 1. 引入 rembg
 from pymongo.database import Database
 
-from ..utilities.auth import get_current_user_uuid
-from ..utilities.config import settings # 2. 引入設定
-from ..utilities.database import get_mongo_db # 3. 引入資料庫相依性
-from ..utilities.logger_config import logger
+from utilities.auth import get_current_user_uuid
+from utilities.config import settings # 2. 引入設定
+from utilities.database import get_mongo_db # 3. 引入資料庫相依性
+from utilities.logger_config import logger
 
 router = APIRouter()
 

@@ -1,18 +1,21 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from passlib.context import CryptContext
 from pymongo.database import Database
+from typing import Dict
 
-from ..utilities.database import get_mongo_db
-from ..utilities.auth import get_current_user_uuid
-from ..utilities.logger_config import logger
-from ..models.user_models import PasswordUpdate
+# 將 from ..utilities... 和 from ..models... 改為絕對路徑
+from utilities.database import get_mongo_db
+from utilities.auth import get_current_user_uuid
+from utilities.logger_config import logger
+from models.user_models import ChangePasswordRequest
 
 router = APIRouter()
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 @router.post("/password", status_code=status.HTTP_200_OK, summary="Change User Password")
 def change_user_password(
-    password_update: PasswordUpdate,
+    # 統一使用 ChangePasswordRequest 模型
+    password_update: ChangePasswordRequest,
     db: Database = Depends(get_mongo_db),
     user_uuid: str = Depends(get_current_user_uuid)
 ):

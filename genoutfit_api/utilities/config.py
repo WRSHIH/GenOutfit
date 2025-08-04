@@ -30,10 +30,10 @@ class Settings:
     LOG_TO_CONSOLE: bool = os.getenv('LOG_TO_CONSOLE', 'True') == 'True'
     LOG_FILE_MAX_BYTES: int = int(os.getenv('LOG_FILE_MAX_BYTES', 10485760)) # 10MB
     LOG_FILE_BACKUP_COUNT: int = int(os.getenv('LOG_FILE_BACKUP_COUNT', 7))
-    LOG_FILE_DIR: str = os.getenv('LOG_FILE_DIR', 'logs')
+    LOG_FILE_DIR: str = '/logs'
     LOG_FILE_NAME: str = os.getenv('LOG_FILE_NAME', f"app_{datetime.date.today().strftime('%Y%m%d')}.log")
 
     # 新增：圖片儲存路徑
-    OUTFIT_IMAGE_DIR: str = os.getenv("OUTFIT_IMAGE_DIR", "uploads/outfits")
+    OUTFIT_IMAGE_DIR: str = "/uploads/outfits"
 
 settings = Settings()

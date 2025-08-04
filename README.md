@@ -78,5 +78,5 @@ genoutfit
 
 ## Usage
 
-1. Once the application is running, you can access the API endpoints on http://localhost:8000/doc. 
+1. Once the application is running, you can access the API endpoints on http://localhost:8080/docs. 
 2. You can use 'make help' to know other actions in Makefile and how to use them.

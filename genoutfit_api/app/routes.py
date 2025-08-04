@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from . import person_image, register, login, user_profile, upload_clothes, logout, change_password 
+from app import person_image, register, login, user_profile, upload_clothes, logout, change_password 
 
 # 這是最上層的 API 路由器
 router = APIRouter()

@@ -46,19 +46,34 @@ class UserProfile(BaseModel):
 
 
 # 這個模型代表儲存在 MongoDB 中的完整使用者文件結構
-class UserInDB(BaseModel):
+class UserInDB(UserCreate):
     uuid: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    username: Optional[str] = None
+    created_time: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    login_time: Optional[datetime] = None
+
+# --- 新增以下模型 ---
+
+class UserProfileUpdate(BaseModel):
+    """Fields that can be updated in the user's profile."""
+    username: Optional[str] = Field(None, description="User's display name.")
+    birthday: Optional[date] = Field(None, description="User's birthday in YYYY-MM-DD format.")
+    gender: Optional[GenderEnum] = Field(None, description="User's gender.")
+    zodiac_sign_9: Optional[int] = Field(None, ge=1, le=9, description="User's zodiac sign (1-9).")
+
+class UserProfileResponse(BaseModel):
+    """The user profile data returned by the API."""
     email: EmailStr
-    password: str  # 儲存的是雜湊後的密碼
+    username: Optional[str] = None
     birthday: Optional[date] = None
     gender: Optional[GenderEnum] = None
     zodiac_sign_9: Optional[int] = None
-    front_image: Optional[str] = None
-
-    created_time: datetime = Field(default_factory=lambda: datetime.now(UTC))
-    updated_time: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    created_time: datetime
     login_time: Optional[datetime] = None
-    logout_time: Optional[datetime] = None
 
-    model_config = ConfigDict(from_attributes=True)
+    class Config:
+        from_attributes = True
+
+class ChangePasswordRequest(BaseModel):
+    """Request model for changing a user's password."""
+    current_password: str = Field(..., description="The user's current password for verification.")
+    new_password: str = Field(..., min_length=6, description="The new password (min 6 characters).")

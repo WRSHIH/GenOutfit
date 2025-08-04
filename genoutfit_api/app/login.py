@@ -4,9 +4,10 @@ from passlib.context import CryptContext
 from pymongo.database import Database
 from datetime import datetime, UTC
 
-from ..utilities.database import get_mongo_db
-from ..utilities.auth import create_access_token, create_refresh_token
-from ..utilities.logger_config import logger
+from utilities.database import get_mongo_db
+from utilities.auth import create_access_token, create_refresh_token
+from utilities.logger_config import logger
+from models.user_models import UserInDB
 
 router = APIRouter()
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -21,7 +22,10 @@ Handles user login and returns a JWT access token.
 **Important**: In the form below, please enter your **email address** in the `username` field.
 """
 )
-def login(db: Database = Depends(get_mongo_db), form_data: OAuth2PasswordRequestForm = Depends()):
+async def login(
+    db: Database = Depends(get_mongo_db),
+    form_data: OAuth2PasswordRequestForm = Depends()
+):
     email_for_login = form_data.username
     logger.info("Login attempt for user: %s", email_for_login)
     

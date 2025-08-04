@@ -1,9 +1,13 @@
-from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
+from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, status
 from fastapi.responses import JSONResponse
 from typing import Dict
 import os
-import uuid
-from ..utilities.auth import get_current_user_uuid # 引入剛剛建立的驗證函式
+from pymongo.database import Database
+
+from utilities.auth import get_current_user_uuid
+from utilities.config import settings
+from utilities.database import get_mongo_db
+from utilities.logger_config import logger
 
 router = APIRouter()
 
