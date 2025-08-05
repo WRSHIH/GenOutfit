@@ -48,6 +48,7 @@ genoutfit
     ```
     git clone <repository-url>(https)
     ```
+    Notes. switch to your banch of code
 
 2. **Install MiniConda :**
     If you just wana try it without development, you can skip 1t.    
@@ -68,12 +69,36 @@ genoutfit
     ```
     conda activate ./.venv
     ```
-7. **Configurate the keys:**
+6. **Configurate the keys:**
     If you just wana try it without let it workable, you can skip it.
     ```
-    cp flask-rest-api/.env_temp flask-rest-api/.env
+    cp .env_temp .env
     ```
+    
     edit .env file
+    **Note the MONGO_HOST=mongodb**
+    Use 'mongodb' when running genoutfit-api wit docker containter, 'localhost' for local development without docker container - genoutfit-api .
+    
+
+
+7. **Check what you can do**
+    ```
+    make help
+    ```
+
+8. **Using Cases**
+    - launch the backend API service for developing app
+    ```
+    make build-api
+    make dev-up
+    ```
+    coding your genoutfit_app
+    
+    - develop APIs
+
+    ```
+    make run-api
+    ```
 
 
 ## Usage

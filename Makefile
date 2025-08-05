@@ -6,6 +6,10 @@ COMPOSE_PROJECT_NAME = genoutfit
 DOCKER_PATH = docker
 DOCKER_COMPOSE = docker/docker-compose-server.yml
 DOCKER_COMPOSE_DEV = docker/genoutfit-api/docker-compose-dev.yml
+DOCKERFILE=genoutfit_api/target/Dockerfile
+DOCKER_CONTEXT=genoutfit_api
+COMPOSE_FILE=$(DOCKER_PATH)/$(DOCKER_CONTEXT)/docker-compose-dev.yml
+IMAGE_NAME_API=genoutfit-api
 
 
 .PHONY: $(help)
@@ -19,21 +23,21 @@ help: ## Show this help.
 install-miniconda: ## Install Miniconda for the project
 	@echo "Installing miniconda..."
 	@wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
-	@chmod +x Miniconda3-latest-Linux-x86_64.sh
-	@echo "Installing Miniconda... Please follow the prompts.""
+	chmod +x Miniconda3-latest-Linux-x86_64.sh
+	@echo "Installing Miniconda... Please follow the prompts."
 	@echo "Press Enter to continue then enter 'yes' to agree to the license."
 	@echo "You can choose the default installation path or specify a custom one."
 	@echo "Please entery yes to run the conda init."
-	@bash Miniconda3-latest-Linux-x86_64.sh
-	@rm -f Miniconda3-latest-Linux-x86_64.sh
-	@source ~/.bashrc
+	bash Miniconda3-latest-Linux-x86_64.sh
+	rm -f Miniconda3-latest-Linux-x86_64.sh
+	source ~/.bashrc
 
 
 # Development actions
 .PHONY: dev-init
 dev-init: ## Initializing the environment to run applications for development with docker containers
 	@echo "Initializing the development environment..."
-	@chmod +x ./scripts/*.sh
+	@chmod +x scripts/*.sh
 	@./scripts/dev-init.sh
 	@echo "Development environment initialization process initiated by Makefile."
 
@@ -43,6 +47,9 @@ run-api: ## Run the FastAPI application locally for development
 	@echo "make sure that you have activated the ./.venv virtual environmnent"
 	@echo "if yue are not in the ./.venv virtual environmnent, pleasae run 'conda activate ./.venv' first."
 	@uvicorn run:app --reload --app-dir genoutfit_api --host localhost --port 8080 --workers 1 --log-level info
+
+
+
 
 .PHONY: dev-up
 dev-up: ## Start all services for development using Docker Compose
@@ -113,4 +120,17 @@ test: ## run the test cases in the docker container
 	@echo "Running tests in the Docker container..."
 	docker-compose -f $(DOCKER_COMPOSE_DEV) run --rm $(APP_NAME) pytest
 
+# Docker image managementation for deploymennt
+.PHONY: buiild-api
+build-api: ## Build the stock-api docker image
+	@echo "Building the stock-api docker image..."
+	@echo "Make sure that you have activated the ./.venv virtual environmnent"
+	@echo "if you are not in the ./.venv virtual environmnent, please activate ./.venv first."
+	@echo "Building the stock-api docker image with the Dockerfile at $(DOCKERFILE)"
+	@echo "Building the stock-api docker image with the context at $(DOCKER_CONTEXT)"
+	@echo "Building the stock-api docker image with the image name $(IMAGE_NAME_API)"
+	docker build -t $(IMAGE_NAME_API) -f $(DOCKERFILE) $(DOCKER_CONTEXT)
 
+.PHONY: remove-images
+remove-images: ## Remove the stock-api docker image
+	docker rmi $(IMAGE_NAME_API) || true

@@ -10,7 +10,7 @@ WORKDIR /app
 # 安裝相依套件
 # 首先只複製 requirements.txt 檔案，以利用 Docker 的層快取機制
 # 只有當 requirements.txt 變動時，才會重新執行 pip install
-COPY requirements.txt .
+COPY requirements.txt ./
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt
 
@@ -20,11 +20,11 @@ RUN pip install --no-cache-dir --upgrade pip && \
 COPY . .
 
 # 複製 entrypoint 腳本並賦予執行權限
-COPY ./target/entrypoint.sh /app/target/entrypoint.sh
-RUN chmod +x /app/target/entrypoint.sh
+COPY target/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
 
 # 指定容器啟動時執行的腳本
-ENTRYPOINT ["/app/target/entrypoint.sh"]
+ENTRYPOINT ["/entrypoint.sh"]
 
 # 預設執行的命令 (會被 entrypoint.sh 呼叫)
 # 監聽 0.0.0.0:80，對應 docker-compose.yml 中的 "8000:80"

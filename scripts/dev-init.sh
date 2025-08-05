@@ -15,6 +15,9 @@ echo "Creating a conda environment in the current directory..."
 # e.g., 'source ~/miniconda3/etc/profile.d/conda.sh'
 source "$(conda info --base)/etc/profile.d/conda.sh"
 
+conda tos accept --override-channels --channel https://repo.anaconda.com/pkgs/main
+conda tos accept --override-channels --channel https://repo.anaconda.com/pkgs/r
+
 # --- 新增的邏輯：檢查並清理現有環境 ---
 # 檢查 .venv 環境是否存在
 # 使用 $(pwd) 動態獲取當前工作目錄，使其在不同路徑下都能正確執行
