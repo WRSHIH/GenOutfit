@@ -3,6 +3,7 @@ version: '3.8'
 services:
   genoutfit-api:
     image: genoutfit-api:latest
+    container_name: genoutfit-api
     build:
       context: ../../genoutfit_api
       dockerfile: target/Dockerfile
@@ -13,29 +14,31 @@ services:
     volumes:
       #- ../../genoutfit_api:/app 
       - ../../logs:/logs
-      - ../../uploads/outfits:/uploads/outfits
+      - ../../uploads:/uploads
     depends_on:
       - mongodb
       - elasticsearch
 
   mongodb:
-    image: mongo:latest
+    image: mongo:4.4
+    container_name: mongodb
     ports:
       - "27017:27017"
     volumes:
-      - mongodb_data:/data/db
+      - ../../mongodb_data:/data/db
     env_file:
       - ../../.env_dev
 
 
   elasticsearch:
     image: elasticsearch:7.10.1
+    container_name: elasticsearch
     ports:
       - "9200:9200"
     environment:
       - discovery.type=single-node
     volumes:
-      - elasticsearch_data:/usr/share/elasticsearch/data
+      - ../../elasticsearch_data:/usr/share/elasticsearch/data
     env_file:
       - ../../.env_dev
 

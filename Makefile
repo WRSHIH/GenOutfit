@@ -40,6 +40,11 @@ dev-init: ## Initializing the environment to run applications for development wi
 	@chmod +x scripts/*.sh
 	@./scripts/dev-init.sh
 	@echo "Development environment initialization process initiated by Makefile."
+	@echo "Preparing the folders for this project..."
+	@mkdir -p uploads/outfits
+	@mkdir -p logs
+	@mkdir -p mongodb_data
+	@mkdir -p elasticsearch_data
 
 
 .PHONY: run-api
@@ -134,3 +139,25 @@ build-api: ## Build the stock-api docker image
 .PHONY: remove-images
 remove-images: ## Remove the stock-api docker image
 	docker rmi $(IMAGE_NAME_API) || true
+
+#Deployment actions
+DEPLOY_PATH = deployment
+
+.PHONY: build-deployment
+build-deployment: ## Prepare all files for deploying SIT server
+#mkdir -p $(DEPLOY_PATH)/$(DOCKER_PATH)
+	cp Makefile-server $(DEPLOY_PATH)/Makefile
+	cp .env_dev $(DEPLOY_PATH)/$(DOCKER_PATH)/.env
+	cp $(DOCKER_PATH)/docker-compose-server.yml $(DEPLOY_PATH)/$(DOCKER_PATH)/
+	docker save -o $(DEPLOY_PATH)/$(IMAGE_NAME_API).tar $(IMAGE_NAME_API)
+	@echo "deployment files are at $(DEPLOY_PATH)"
+
+# deploy files to Server
+UAT_SERVER = 192.168.3.104
+UAT_ACCOUNT = allen
+UAT_PATH = /home/allen/genoutfit
+
+.PHONY: deploy-server
+deploy-server: ## Copy all files to server for deployment
+	@echo "Deploying to UAT server..."
+	rsync -avz $(DEPLOY_PATH)/ $(UAT_ACCOUNT)@$(UAT_SERVER):$(UAT_PATH)/

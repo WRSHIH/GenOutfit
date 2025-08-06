@@ -1,50 +1,46 @@
 version: '3.8'
 
 services:
-  nginx:
-    image: nginx:latest
-    container_name: genoutfit_nginx
+  genoutfit-api:
+    image: genoutfit-api:latest
+    container_name: genoutfit-api
     ports:
-      - "80:80"
-      - "443:443"
+      - "8080:80"
+    env_file:
+      - ./.env
     volumes:
-      - ./nginx/nginx-server.conf:/etc/nginx/nginx.conf
-      - ./nginx/ssl:/etc/nginx/ssl
-      - ./nginx/index.html:/usr/share/nginx/html/index.html
+      #- ../../genoutfit_api:/app 
+      - ../logs:/logs
+      - ../uploads:/uploads
     depends_on:
       - mongodb
       - elasticsearch
-      - genoutfit-api
 
   mongodb:
-    image: mongo:latest
-    container_name: genoutfit_mongodb
+    image: mongo:4.4
+    container_name: mongodb
     ports:
       - "27017:27017"
     volumes:
-      - mongodb_data:/data/db
+      - ../mongodb_data:/data/db
+    env_file:
+      - ./.env
+
 
   elasticsearch:
     image: elasticsearch:7.10.1
-    container_name: genoutfit_elasticsearch
+    container_name: elasticsearch
     ports:
       - "9200:9200"
     environment:
       - discovery.type=single-node
     volumes:
-      - elasticsearch_data:/usr/share/elasticsearch/data
+      - ../elasticsearch_data:/usr/share/elasticsearch/data
+    env_file:
+      - ./.env
 
-  genoutfit-api:
-    build:
-      context: ./genoutfit-api
-      dockerfile: Dockerfile
-    container_name: genoutfit_api
-    ports:
-      - "${API_PORT}:8000"
-    depends_on:
-      - mongodb
-      - elasticsearch
 
 volumes:
   mongodb_data:
   elasticsearch_data:
+  logs:
