@@ -21,19 +21,23 @@ class Settings:
     MONGO_PORT: int = int(os.getenv("MONGO_PORT", 27017))
     MONGO_DB_NAME: str = os.getenv("MONGO_DB_NAME", "genoutfit_db")
 
+    # AI API Settings
+    GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "your_default_gemini_api_key")
+    GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.0-flash-lite")
+    
     # 使用讀取到的變數來建立 MongoDB 連線字串
     # ?authSource=admin 是必要的，因為我們是用 root 使用者進行認證
     MONGO_DETAILS: str = f"mongodb://{MONGO_USER}:{MONGO_PASS}@{MONGO_HOST}:{MONGO_PORT}/?authSource=admin"
 
-    # 2. 加入日誌相關設定
+    # 加入日誌相關設定
     LOG_LEVEL: str = os.getenv('LOG_LEVEL', 'INFO').upper()
     LOG_TO_CONSOLE: bool = os.getenv('LOG_TO_CONSOLE', 'True') == 'True'
     LOG_FILE_MAX_BYTES: int = int(os.getenv('LOG_FILE_MAX_BYTES', 10485760)) # 10MB
     LOG_FILE_BACKUP_COUNT: int = int(os.getenv('LOG_FILE_BACKUP_COUNT', 7))
-    LOG_FILE_DIR: str = '/logs'
+    LOG_FILE_DIR: str = os.getenv('LOG_FILE_DIR', 'logs') #不可改不開放，否則make run-api會permission denied
     LOG_FILE_NAME: str = os.getenv('LOG_FILE_NAME', f"app_{datetime.date.today().strftime('%Y%m%d')}.log")
 
     # 新增：圖片儲存路徑
-    OUTFIT_IMAGE_DIR: str = "/uploads/outfits"
+    OUTFIT_IMAGE_DIR: str = os.getenv('OUTFIT_IMAGE_DIR', "uploads/outfits") #不可改不開放，否則make run-api會permission denied
 
 settings = Settings()

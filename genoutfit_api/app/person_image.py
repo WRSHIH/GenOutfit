@@ -1,7 +1,7 @@
+import os
 from fastapi import APIRouter, UploadFile, File, HTTPException, Depends, status
 from fastapi.responses import FileResponse # 1. 引入 FileResponse
 from typing import Dict
-import os
 from rembg import remove # 1. 引入 rembg
 from pymongo.database import Database
 
@@ -10,6 +10,7 @@ from utilities.config import settings # 2. 引入設定
 from utilities.database import get_mongo_db # 3. 引入資料庫相依性
 from utilities.logger_config import logger
 
+
 router = APIRouter()
 
 # 步驟 1: 建立一個相依性函式來驗證圖片格式
@@ -17,7 +18,7 @@ async def valid_image_file(file: UploadFile = File(...)) -> UploadFile:
     """
     Dependency to validate that the uploaded file is a supported image type.
     """
-    supported_content_types = ["image/jpeg", "image/png", "image/bmp"]
+    supported_content_types = ["image/jpeg", "image/png", "image/bmp", "image/jpg", "image/TIFF", "image/TIFF", "image/gif"]
     if file.content_type not in supported_content_types:
         logger.warning("Upload failed: Unsupported file type '%s'.", file.content_type)
         raise HTTPException(
