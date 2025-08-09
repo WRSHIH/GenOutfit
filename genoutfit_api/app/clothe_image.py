@@ -1,3 +1,4 @@
+import asyncio
 import os
 import uuid
 import tempfile
@@ -102,7 +103,7 @@ async def upload_clothe_images(
                                 "contents": base64_string,
                                 "processed_filename": processed_filename})
                 
-        processed_files_info = parse_and_analyze_images(files_data, user_uuid)
+        processed_files_info = await parse_and_analyze_images(files_data, user_uuid)
     except Exception as e:
         logger.error("Error processing files for user %s: %s", user_uuid, e)
         raise HTTPException(status_code=500, detail="Failed to process files due to an internal error.")    
@@ -115,7 +116,7 @@ async def upload_clothe_images(
         status_code=status.HTTP_201_CREATED
     )
     
-def parse_and_analyze_images(files_data: List[dict], user_uuid: str)-> List[dict]:
+async def parse_and_analyze_images(files_data: List[dict], user_uuid: str)-> List[dict]:
     '''
     files_data: List of dicts with keys 'filename' and 'contents', contents must be base64.b64encode(image_bytes).decode('utf-8')
     user_uuid: The UUID of the user uploading the files
@@ -152,7 +153,7 @@ def parse_and_analyze_images(files_data: List[dict], user_uuid: str)-> List[dict
             )
             
             logger.info("Sent image for analysis: %s", filename)          
-            response = llm.invoke([message])
+            response = await asyncio.to_thread(llm.invoke, [message])
             analysis_content = response.content.strip().replace("```json", "").replace("```", "").strip()
             analysis_json = json.loads(analysis_content)
             
