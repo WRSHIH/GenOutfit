@@ -16,8 +16,8 @@ from utilities.logger_config import logger
 from utilities.config import settings
 from utilities.llm_client import get_llm_client
 from utilities.database import get_es_client  # 確保匯入 get_mongo_db 和 get_es_client
+from models.clothe_models import ClotheMetadata, ClotheDocument, ProcessedFileInfo
 
-# from utilities.database import get_es_client # 假設您有此函數來獲取 ES 客戶端
 
 # LangChain and Google Gemini imports
 from langchain_core.messages import HumanMessage
