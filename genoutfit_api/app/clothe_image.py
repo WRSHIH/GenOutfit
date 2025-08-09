@@ -8,15 +8,15 @@ from PIL import Image
 from rembg import remove
 from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, status
 from fastapi.responses import JSONResponse
-from typing import List
-
+from typing import List, Dict
+from pydantic import BaseModel
 
 from utilities.auth import get_current_user_uuid
 from utilities.logger_config import logger
 from utilities.config import settings
 from utilities.llm_client import get_llm_client
 from utilities.database import get_es_client  # 確保匯入 get_mongo_db 和 get_es_client
-from models.clothe_models import ClotheMetadata, ClotheDocument, ProcessedFileInfo
+from models.clothe_models import ClotheMetadata, ClotheDocument
 
 
 # LangChain and Google Gemini imports
@@ -36,6 +36,14 @@ def get_clothe_parser_prompt():
     except FileNotFoundError:
         logger.error(f"Prompt file not found at {prompt_path}")
         raise HTTPException(status_code=500, detail="Internal server error: Missing analysis prompt.")
+
+
+class ProcessedFileInfo(BaseModel):
+    """Information about a processed file."""
+    filename: str
+    document_id: str
+    status: str
+    analysis: Dict
 
 @router.post("/clothes", dependencies=[Depends(get_current_user_uuid)])
 async def upload_clothe_images(

@@ -28,7 +28,9 @@ async def valid_image_file(file: UploadFile = File(...)) -> UploadFile:
     return file
 
 # 這裡只定義此端點自己的路徑，即 /person
-@router.post("/person", status_code=status.HTTP_200_OK)
+@router.post("/person",
+             status_code=status.HTTP_200_OK,
+             summary="Upload Person's Image",)
 async def upload_person_image(
     user_uuid: str = Depends(get_current_user_uuid),
     # 在 Depends() 階段就判別檔案格式

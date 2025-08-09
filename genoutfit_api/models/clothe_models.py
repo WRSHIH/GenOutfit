@@ -11,8 +11,3 @@ class ClotheDocument(BaseModel):
     metadata: ClotheMetadata
     analysis: Dict
 
-class ProcessedFileInfo(BaseModel):
-    filename: str
-    document_id: str
-    status: str
-    analysis: Dict
