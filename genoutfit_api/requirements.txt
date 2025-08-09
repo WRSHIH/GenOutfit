@@ -1,5 +1,5 @@
 dotenv
-elasticsearch
+elasticsearch==elasticsearch==9.1
 fastapi
 langchain-google-genai
 onnxruntime

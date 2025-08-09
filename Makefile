@@ -37,14 +37,19 @@ install-miniconda: ## Install Miniconda for the project
 .PHONY: dev-init
 dev-init: ## Initializing the environment to run applications for development with docker containers
 	@echo "Initializing the development environment..."
-	@chmod +x scripts/*.sh
-	@./scripts/dev-init.sh
+#	@chmod +x scripts/*.sh
+#	@./scripts/dev-init.sh
 	@echo "Development environment initialization process initiated by Makefile."
 	@echo "Preparing the folders for this project..."
 	@mkdir -p uploads/outfits
+	@chmod 777 uploads
+	@chmod 777 uploads/outfits
 	@mkdir -p logs
+	@chmod 777 logs
 	@mkdir -p mongodb_data
+	@chmod 777 mongodb_data
 	@mkdir -p elasticsearch_data
+	@chmod 777 elasticsearch_data
 
 
 .PHONY: run-api

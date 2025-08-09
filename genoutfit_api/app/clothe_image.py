@@ -15,6 +15,7 @@ from utilities.auth import get_current_user_uuid
 from utilities.logger_config import logger
 from utilities.config import settings
 from utilities.llm_client import get_llm_client
+from utilities.database import get_es_client  # 確保匯入 get_mongo_db 和 get_es_client
 
 # from utilities.database import get_es_client # 假設您有此函數來獲取 ES 客戶端
 
@@ -77,10 +78,6 @@ async def upload_clothe_images(
             file_stem, file_ext = os.path.splitext(unique_filename)
             processed_filename = f"{file_stem}_processed{file_ext}"
             processed_file_path = os.path.join(upload_dir, processed_filename)
-            with open(processed_file_path, "wb") as buffer:
-                shutil.copyfileobj(file.file, buffer)
-            
-            
             # input_image = Image.open(io.BytesIO(contents)) # 從記憶體中的位元組建立 PIL Image 物件
             # logger.info("Starting remove background: %s", processed_file_path)
             # output_image = remove(input_image)  #使用 rembg 移除背景，輸出仍為 PIL Image 物件            
@@ -91,9 +88,13 @@ async def upload_clothe_images(
             # with open(processed_file_path, "rb") as image_file:
             #     image_base64 = base64.b64encode(image_file.read()).decode('utf-8')
 
-            base64_string = base64.b64encode(contents).decode('utf-8')  # 將二進位資料轉為 Base64 字串
-            files_data.append({"filename": file.filename, "contents": base64_string})
-            
+            with open(processed_file_path, "wb") as buffer:
+                shutil.copyfileobj(file.file, buffer)
+                base64_string = base64.b64encode(contents).decode('utf-8')  # 將二進位資料轉為 Base64 字串
+                files_data.append({"filename": file.filename,
+                                "contents": base64_string,
+                                "processed_filename": processed_filename})
+                
         processed_files_info = parse_and_analyze_images(files_data, user_uuid)
     except Exception as e:
         logger.error("Error processing files for user %s: %s", user_uuid, e)
@@ -122,14 +123,14 @@ def parse_and_analyze_images(files_data: List[dict], user_uuid: str)-> List[dict
         logger.error("Failed to initialize Gemini model or load prompt: %s", e)
         raise HTTPException(status_code=500, detail="Failed to initialize analysis service.")
 
-    # 初始化 Elasticsearch 客戶端
-    # es = get_es_client()
+    es = get_es_client()
 
     processed_files_info = []
 
     for file_data in files_data:
         filename = file_data["filename"]
         image_base64 = file_data["contents"]
+        processed_filename = file_data.get("processed_filename", None)
         try:
  
             
@@ -154,13 +155,14 @@ def parse_and_analyze_images(files_data: List[dict], user_uuid: str)-> List[dict
                 "metadata": {
                     "user_uuid": user_uuid,
                     "original_filename": filename,
-                    "document_id": doc_id
+                    "document_id": doc_id,
+                    "processed_filename":  processed_filename
                 },
                 "analysis": analysis_json
             }
             
-            # es.index(index=user_uuid, id=doc_id, document=document_to_index)
-            logger.info("user-%s Indexed document: %s  ", user_uuid, doc_id)
+            es.index(index=user_uuid, id=doc_id, document=document_to_index)
+            logger.info("Index name(user__uuid):%s Indexed document: %s  ", user_uuid, doc_id)
             logger.info(document_to_index)
             processed_files_info.append({
                 "filename": filename,

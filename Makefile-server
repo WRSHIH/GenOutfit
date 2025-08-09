@@ -29,9 +29,14 @@ import-images: ## import all docker images for deployment
 .PHONY: up
 up: ## start-up all services
 	@mkdir -p uploads/outfits
+	@chmod 777 uploads
+	@chmod 777 uploads/outfits
 	@mkdir -p logs
+	@chmod 777 logs
 	@mkdir -p mongodb_data
+	@chmod 777 mongodb_data
 	@mkdir -p elasticsearch_data
+	@chmod 777 elasticsearch_data
 	docker compose -p $(COMPOSE_PROJECT_NAME) -f $(DOCKER_PATH)/docker-compose-server.yml up -d
 	docker compose -p $(COMPOSE_PROJECT_NAME) -f $(DOCKER_PATH)/docker-compose-server.yml logs -f --tail=500
 

@@ -17,9 +17,11 @@ class Settings:
     # Database Settings
     MONGO_USER: str = os.getenv("MONGO_INITDB_ROOT_USERNAME")
     MONGO_PASS: str = os.getenv("MONGO_INITDB_ROOT_PASSWORD")
-    MONGO_HOST: str = os.getenv("MONGO_HOST", "mongodb")
+    MONGO_HOST: str = os.getenv("MONGO_HOST", "mongodb") # 預設連線到 Docker Compose 中的 Elasticsearch 服務
     MONGO_PORT: int = int(os.getenv("MONGO_PORT", 27017))
     MONGO_DB_NAME: str = os.getenv("MONGO_DB_NAME", "genoutfit_db")
+    
+    ELASTICSEARCH_URL: str = os.getenv("ELASTICSEARCH_URL", "http://elasticsearch:9200")  # 預設連線到 Docker Compose 中的 Elasticsearch 服務
 
     # AI API Settings
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "your_default_gemini_api_key")
