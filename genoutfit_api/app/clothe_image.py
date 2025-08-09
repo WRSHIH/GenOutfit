@@ -42,7 +42,6 @@ async def upload_clothe_images(
     user_uuid: str = Depends(get_current_user_uuid),
     files: List[UploadFile] = File(...)
 ) -> JSONResponse:
-    print("User %s is uploading %d files", user_uuid, len(files))
     # 最多一次上傳6張圖
     if len(files) > 6:
         raise HTTPException(
