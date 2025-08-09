@@ -4,6 +4,7 @@ from fastapi.responses import FileResponse # 1. 引入 FileResponse
 from typing import Dict
 from rembg import remove # 1. 引入 rembg
 from pymongo.database import Database
+import asyncio
 
 from utilities.auth import get_current_user_uuid
 from utilities.config import settings # 2. 引入設定
@@ -48,7 +49,7 @@ async def upload_person_image(
         input_data = await file.read()
         logger.debug("Read %d bytes from uploaded file for user %s.", len(input_data), user_uuid)
         
-        output_data = remove(input_data)
+        output_data = await asyncio.to_thread(remove, input_data)
         logger.debug("Background removal completed for user %s.", user_uuid)
 
         # 步驟 3: 準備儲存路徑並存檔
