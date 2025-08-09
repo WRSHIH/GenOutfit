@@ -9,6 +9,8 @@ services:
       dockerfile: target/Dockerfile
     ports:
       - "8080:80"
+    environment:
+      - DOCKER_ENVIRONMENT=true  # 設定環境變數
     env_file:
       - ../../.env_dev
     volumes:

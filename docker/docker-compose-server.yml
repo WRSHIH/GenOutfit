@@ -6,6 +6,8 @@ services:
     container_name: genoutfit-api
     ports:
       - "8080:80"
+    environment:
+      - DOCKER_ENVIRONMENT=true  # 設定環境變數
     env_file:
       - ./.env
     volumes:

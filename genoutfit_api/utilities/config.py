@@ -4,8 +4,11 @@ import os
 from dotenv import load_dotenv
 import datetime # 1. 引入 datetime
 
-# 這會從專案根目錄的 .env 檔案載入環境變數
-load_dotenv()
+
+# 檢查環境變數是否已經設定
+if not os.getenv("DOCKER_ENVIRONMENT"):
+    load_dotenv(".env_run_api")
+   
 
 class Settings:
     # JWT Settings
