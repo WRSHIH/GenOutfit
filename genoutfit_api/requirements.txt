@@ -1,5 +1,7 @@
 dotenv
+elasticsearch==9.1
 fastapi
+langchain-google-genai
 onnxruntime
 Pillow
 passlib[bcrypt]
@@ -15,5 +17,6 @@ uuid
 async_timeout
 httpx
 plotly
-pytest_asyncio
 pytest
+pytest_asyncio
+pytest-mock

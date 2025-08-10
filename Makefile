@@ -23,7 +23,7 @@ help: ## Show this help.
 install-miniconda: ## Install Miniconda for the project
 	@echo "Installing miniconda..."
 	@wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
-	chmod +x Miniconda3-latest-Linux-x86_64.sh
+	@chmod +x Miniconda3-latest-Linux-x86_64.sh
 	@echo "Installing Miniconda... Please follow the prompts."
 	@echo "Press Enter to continue then enter 'yes' to agree to the license."
 	@echo "You can choose the default installation path or specify a custom one."
@@ -42,9 +42,14 @@ dev-init: ## Initializing the environment to run applications for development wi
 	@echo "Development environment initialization process initiated by Makefile."
 	@echo "Preparing the folders for this project..."
 	@mkdir -p uploads/outfits
+	@chmod 777 uploads
+	@chmod 777 uploads/outfits
 	@mkdir -p logs
+	@chmod 777 logs
 	@mkdir -p mongodb_data
+	@chmod 777 mongodb_data
 	@mkdir -p elasticsearch_data
+	@chmod 777 elasticsearch_data
 
 
 .PHONY: run-api
@@ -52,7 +57,6 @@ run-api: ## Run the FastAPI application locally for development
 	@echo "make sure that you have activated the ./.venv virtual environmnent"
 	@echo "if yue are not in the ./.venv virtual environmnent, pleasae run 'conda activate ./.venv' first."
 	@uvicorn run:app --reload --app-dir genoutfit_api --host localhost --port 8080 --workers 1 --log-level info
-
 
 
 
@@ -126,7 +130,7 @@ test: ## run the test cases in the docker container
 	docker-compose -f $(DOCKER_COMPOSE_DEV) run --rm $(APP_NAME) pytest
 
 # Docker image managementation for deploymennt
-.PHONY: buiild-api
+.PHONY: build-api
 build-api: ## Build the stock-api docker image
 	@echo "Building the stock-api docker image..."
 	@echo "Make sure that you have activated the ./.venv virtual environmnent"
@@ -161,3 +165,9 @@ UAT_PATH = /home/allen/genoutfit
 deploy-server: ## Copy all files to server for deployment
 	@echo "Deploying to UAT server..."
 	rsync -avz $(DEPLOY_PATH)/ $(UAT_ACCOUNT)@$(UAT_SERVER):$(UAT_PATH)/
+
+.PHONY: debug
+debug: ## debug
+#	python -m  pytest -s genoutfit_api/tests/app/test_clothe_image.py::test_parse_single_image	
+	python -m  pytest -s genoutfit_api/tests/app/test_clothe_image.py::test_upload_clothe_image_success	
+#	python -m  pytest -s genoutfit_api/tests/app/test_clothe_image.py

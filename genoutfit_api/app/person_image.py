@@ -1,14 +1,16 @@
+import os
 from fastapi import APIRouter, UploadFile, File, HTTPException, Depends, status
 from fastapi.responses import FileResponse # 1. 引入 FileResponse
 from typing import Dict
-import os
 from rembg import remove # 1. 引入 rembg
 from pymongo.database import Database
+import asyncio
 
 from utilities.auth import get_current_user_uuid
 from utilities.config import settings # 2. 引入設定
 from utilities.database import get_mongo_db # 3. 引入資料庫相依性
 from utilities.logger_config import logger
+
 
 router = APIRouter()
 
@@ -17,7 +19,7 @@ async def valid_image_file(file: UploadFile = File(...)) -> UploadFile:
     """
     Dependency to validate that the uploaded file is a supported image type.
     """
-    supported_content_types = ["image/jpeg", "image/png", "image/bmp"]
+    supported_content_types = ["image/jpeg", "image/png", "image/bmp", "image/jpg", "image/TIFF", "image/TIFF", "image/gif"]
     if file.content_type not in supported_content_types:
         logger.warning("Upload failed: Unsupported file type '%s'.", file.content_type)
         raise HTTPException(
@@ -27,7 +29,9 @@ async def valid_image_file(file: UploadFile = File(...)) -> UploadFile:
     return file
 
 # 這裡只定義此端點自己的路徑，即 /person
-@router.post("/person", status_code=status.HTTP_200_OK)
+@router.post("/person",
+             status_code=status.HTTP_200_OK,
+             summary="Upload Person's Image",)
 async def upload_person_image(
     user_uuid: str = Depends(get_current_user_uuid),
     # 在 Depends() 階段就判別檔案格式
@@ -45,7 +49,7 @@ async def upload_person_image(
         input_data = await file.read()
         logger.debug("Read %d bytes from uploaded file for user %s.", len(input_data), user_uuid)
         
-        output_data = remove(input_data)
+        output_data = await asyncio.to_thread(remove, input_data)
         logger.debug("Background removal completed for user %s.", user_uuid)
 
         # 步驟 3: 準備儲存路徑並存檔
