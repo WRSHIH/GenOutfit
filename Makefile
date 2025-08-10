@@ -23,7 +23,7 @@ help: ## Show this help.
 install-miniconda: ## Install Miniconda for the project
 	@echo "Installing miniconda..."
 	@wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
-	chmod +x Miniconda3-latest-Linux-x86_64.sh
+	@chmod +x Miniconda3-latest-Linux-x86_64.sh
 	@echo "Installing Miniconda... Please follow the prompts."
 	@echo "Press Enter to continue then enter 'yes' to agree to the license."
 	@echo "You can choose the default installation path or specify a custom one."
