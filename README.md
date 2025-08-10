@@ -69,36 +69,44 @@ genoutfit
     ```
     conda activate ./.venv
     ```
-6. **Configurate the keys:**
-    If you just wana try it without let it workable, you can skip it.
-    ```
-    cp .env_temp .env
-    ```
-    
-    edit .env file
-    **Note the MONGO_HOST=mongodb**
-    Use 'mongodb' when running genoutfit-api wit docker containter, 'localhost' for local development without docker container - genoutfit-api .
-    
-
-
-7. **Check what you can do**
+6. **Check what you can do**
     ```
     make help
     ```
 
-8. **Using Cases**
-    - launch the backend API service for developing app
-    ```
-    make build-api
-    make dev-up
-    ```
-    coding your genoutfit_app
-    
-    - develop APIs
+7. **Using Cases**
+    - Launch the backend API service for developing APP
 
-    ```
-    make run-api
-    ```
+        - Eding api keys inside .env_dev if you wanat just try it or develop APP. 
+    
+            ```
+            make dev-up
+            ```
+
+        - Coding genoutfit_app
+
+    - Develop APIs
+        - Eding api keys inside .env_run_api if you wana to develop REST API(Backend). 
+
+        - Lauch required services 
+       
+            ```
+            make run-api
+            ```
+
+        - Stop the genoutfit-api container
+
+            ```
+            docker stop genoutfit-api
+            ```
+            or Stop genoutfit-api by docker desktop
+
+        - Run the genoutfit-api after you chagne the codes of APIs
+            
+            ```
+            makee run-api
+            ```
+
 
 
 ## Usage
