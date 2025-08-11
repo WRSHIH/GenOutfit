@@ -53,7 +53,7 @@ conda activate ./.venv
 
 echo "Installing the required packages from environment.yml..."
 
-python -m pip install -r requirements.txt
+python -m pip install -r ./genoutfit_api/requirements.txt
 
 echo "Development environment initialization complete."
 echo "To activate the environment, run: conda activate ./.venv"
