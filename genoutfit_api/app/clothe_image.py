@@ -27,16 +27,22 @@ from PIL import Image
 
 router = APIRouter()
 
+# Module-level variable to store the singleton prompt
+_clothe_parser_prompt = None
+
 # 輔助函數：讀取分析提示
 def get_clothe_parser_prompt():
-    # 假設此腳本在 app/ 目錄下，提示在 static/ 目錄下
-    prompt_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'static', 'clothe_parser_prompt.txt')
-    try:
-        with open(prompt_path, 'r', encoding='utf-8') as f:
-            return f.read()
-    except FileNotFoundError:
-        logger.error(f"Prompt file not found at {prompt_path}")
-        raise HTTPException(status_code=500, detail="Internal server error: Missing analysis prompt.")
+    global _clothe_parser_prompt
+    if _clothe_parser_prompt is None:
+        # 假設此腳本在 app/ 目錄下，提示在 static/ 目錄下
+        prompt_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'static', 'clothe_parser_prompt.txt')
+        try:
+            with open(prompt_path, 'r', encoding='utf-8') as f:
+                _clothe_parser_prompt = f.read()
+        except FileNotFoundError:
+            logger.error(f"Prompt file not found at {prompt_path}")
+            raise HTTPException(status_code=500, detail="Internal server error: Missing analysis prompt.")
+    return _clothe_parser_prompt
 
 
 class ProcessedFileInfo(BaseModel):
