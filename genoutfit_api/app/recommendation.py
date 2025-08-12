@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import datetime
 from fastapi import APIRouter, Depends, HTTPException, Form
 from pydantic import BaseModel, Field
 from typing import List, Dict, Optional
@@ -16,6 +17,11 @@ from utilities.weather_forecast import get_weather_forecast
 from utilities import database
 from utilities.logger_config import logger
 from utilities.auth import get_current_user_uuid
+from utilities.nine_star import NineStarAnalyzer
+from models.user_models import GenderEnum
+from utilities.database import get_mongo_db
+from fastapi import Depends, HTTPException
+
 
 router = APIRouter()
 
@@ -50,6 +56,23 @@ class RecommendationRequest(BaseModel):
     user_query: str = Field(description="User's query for outfit recommendation")
 
 
+_recommendation_sys_prompt = None
+
+# 輔助函數：讀取分析提示
+def get_recommendation_sys_prompt():
+    global _recommendation_sys_prompt
+    if _recommendation_sys_prompt is None:
+        # 假設此腳本在 app/ 目錄下，提示在 static/ 目錄下
+        prompt_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'static', 'recommendataion_sys_prompt.txt')
+        try:
+            with open(prompt_path, 'r', encoding='utf-8') as f:
+                _recommendation_sys_prompt = f.read()
+        except FileNotFoundError:
+            logger.error(f"Prompt file not found at {prompt_path}")
+            raise HTTPException(status_code=500, detail="Internal server error: Missing analysis prompt.")
+    return _recommendation_sys_prompt
+
+
 @router.post("/recommendation", response_model=RecommendationResponse,  dependencies=[Depends(get_current_user_uuid)])
 async def recommend_outfits(user_uuid: str = Depends(get_current_user_uuid),
                             user_query: str = Form(..., description="User's query for outfit recommendation"),
@@ -77,6 +100,8 @@ async def recommend_outfits(user_uuid: str = Depends(get_current_user_uuid),
         
         
         weather_forecast = get_weather_forecast(location, datetime_obj)
+        
+        lucky_color = get_daily_lucky_color(user_uuid, datetime_obj.date())
         
 
         # 3. RAG with Elasticsearch to find suitable outfits
@@ -120,37 +145,94 @@ async def get_rag_recommendations(user_id: UUID, analysis_result: Dict, weather_
     Retrieves outfit recommendations using RAG based on analysis and weather.
     """
     try:
-        with open("genoutfit_api/static/recommend_sys_prompt.txt", "r") as f:
-            system_prompt = f.read()
+        # Use the singleton to get the system prompt
+        # system_prompt_loader = SystemPromptLoader()
+        # system_prompt = system_prompt_loader.get_prompt()
+        system_prompt = get_recommendation_sys_prompt()
+
 
         # Dummy implementation for now - replace with actual RAG logic
-        outfit1 = {
-            "outfit_id": "outfit_1",
-            "recommendation_reason": "Dummy outfit 1",
-            "items": [
-                {"item_type": "top", "image_url": "url1", "style": "style1", "color": ["red"], "pattern": "pattern1", "material": ["cotton"]}
-            ]
-        }
-        outfit2 = {
-            "outfit_id": "outfit_2",
-            "recommendation_reason": "Dummy outfit 2",
-            "items": [
-                {"item_type": "bottom", "image_url": "url2", "style": "style2", "color": ["blue"], "pattern": "pattern2", "material": ["denim"]}
-            ]
-        }
-        outfit3 = {
-            "outfit_id": "outfit_3",
-            "recommendation_reason": "Dummy outfit 3",
-            "items": [
-                {"item_type": "dress", "image_url": "url3", "style": "style3", "color": ["green"], "pattern": "pattern3", "material": ["silk"]}
-            ]
-        }
+        # outfit1 = {
+        #     "outfit_id": "outfit_1",
+        #     "recommendation_reason": "Dummy outfit 1",
+        #     "items": [
+        #         {"item_type": "top", "image_url": "url1", "style": "style1", "color": ["red"], "pattern": "pattern1", "material": ["cotton"]}
+        #     ]
+        # }
+        # outfit2 = {
+        #     "outfit_id": "outfit_2",
+        #     "recommendation_reason": "Dummy outfit 2",
+        #     "items": [
+        #         {"item_type": "bottom", "image_url": "url2", "style": "style2", "color": ["blue"], "pattern": "pattern2", "material": ["denim"]}
+        #     ]
+        # }
+        # outfit3 = {
+        #     "outfit_id": "outfit_3",
+        #     "recommendation_reason": "Dummy outfit 3",
+        #     "items": [
+        #         {"item_type": "dress", "image_url": "url3", "style": "style3", "color": ["green"], "pattern": "pattern3", "material": ["silk"]}
+        #     ]
+        # }
 
         recommendations = RecommendationResponse(
+            type=ResponseType.recommendation,
             overall_summary="Dummy summary",
             outfits=[Outfit(**outfit1), Outfit(**outfit2), Outfit(**outfit3)]
         )
         return recommendations
     except Exception as e:
-        logger.error(f"RAG recommendation failed: {e}")
+        logger.error("RAG recommendation failed: %s", e)
         raise
+    
+def get_daily_lucky_color(user_uuid: str, date: datetime.date, db = Depends(get_mongo_db)) -> str | None:
+    """
+    Returns the lucky color for a specific day based on user's profile and Nine Star Astrology.
+    """
+    try:
+        users_collection = db.users
+        user_profile = users_collection.find_one({"uuid": user_uuid})
+
+        if not user_profile:
+            logger.warning("Profile not found for user UUID: %s", user_uuid)
+            return None
+        birthday = user_profile.get("birthday")
+        gender = user_profile.get("gender")
+
+        if not birthday or not gender:
+            logger.warning("Birthday or gender not found for user UUID: %s", user_uuid)
+            raise HTTPException(
+                status_code=400,
+                detail="Birthday and gender are required to get lucky color"
+            )
+
+        try:
+            birth_year = int(date.fromisoformat(birthday).year)
+        except ValueError:
+            logger.error("Invalid birthday format: %s for user UUID: %s", birthday, user_uuid)
+            return None
+        
+        analyzer = NineStarAnalyzer()
+        gender_mapping = {"male": "男", "female": "女"}
+        gender_for_analyzer = gender_mapping.get(gender.lower(), gender)
+        logger.info("Analyzing Nine Star for user UUID: %s with %s and %s", user_uuid, birth_year, gender_for_analyzer)
+        basic_info = analyzer.get_basic_nine_star_info(birth_year, gender_for_analyzer)
+        logger.info("Basic Nine Star info for user UUID %s: %s", user_uuid, basic_info)
+        logger.info("Getting daily flying star for date: %s", date)
+        daily_star = analyzer.get_daily_flying_star(date)
+
+        # 推薦當日適配顏色
+        ming_wuxing = basic_info.get("五行")
+        ming_color = basic_info.get("本命九星顏色")
+        day_wuxing = daily_star.get("五行")
+        day_color = daily_star.get("推薦顏色")
+        color_recommend = analyzer.recommend_color(ming_wuxing, ming_color, day_wuxing, day_color)
+        if not color_recommend:
+            logger.warning("No color recommendation found for user UUID: %s on date: %s", user_uuid, date)
+            return None
+        else:
+            logger.info("Lucky color for user UUID %s on date %s: %s", user_uuid, date, color_recommend.get("推薦顏色"))
+        return color_recommend.get("推薦顏色")
+
+    except Exception as e:
+        logger.error("Failed to get daily lucky color for user UUID %s on %s, error: %s:", user_uuid, date, e)
+        return None

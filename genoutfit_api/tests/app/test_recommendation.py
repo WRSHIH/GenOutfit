@@ -3,11 +3,14 @@ from fastapi.testclient import TestClient
 from genoutfit_api.app.routes import router
 
 from uuid import UUID
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 from elasticsearch import Elasticsearch
 from datetime import datetime, timedelta
 import os
+from fastapi import HTTPException
 from genoutfit_api.utilities.config import settings  # Import the settings object
+from genoutfit_api.app.recommendation import get_daily_lucky_color
+from genoutfit_api.utilities.nine_star import NineStarAnalyzer
 
 # Create a TestClient instance using the main router
 client = TestClient(router)
@@ -127,3 +130,88 @@ async def test_get_rag_recommendations():
     recommendations = await get_rag_recommendations(user_id, analysis_result, weather_forecast, es_client)
     assert recommendations is not None
     assert len(recommendations.outfits) == 3
+
+
+@pytest.mark.asyncio
+async def test_get_daily_lucky_color():
+    """Test get_daily_lucky_color function."""
+    user_uuid = "test_user"
+    test_date = datetime(2024, 8, 10).date()
+    print("test_date tyype:%s", type(test_date))
+
+    # Mock the database dependency
+    mock_db = MagicMock()
+    mock_users_collection = MagicMock()
+    mock_db.users = mock_users_collection
+
+    # Mock user profile
+    user_profile = {
+        "uuid": user_uuid,
+        "birthday": "1990-01-01",
+        "gender": "female"
+    }
+    mock_users_collection.find_one.return_value = user_profile
+
+    # Mock NineStarAnalyzer and its methods
+    mock_analyzer = MagicMock(spec=NineStarAnalyzer)
+    mock_analyzer.get_basic_nine_star_info.return_value = {
+        "五行": "木",
+        "本命九星顏色": "綠色"
+    }
+    mock_analyzer.get_daily_flying_star.return_value = {
+        "五行": "火",
+        "推薦顏色": "紅色"
+    }
+    mock_analyzer.recommend_color.return_value = {
+        "推薦顏色": "粉紅色"
+    }
+
+    # Patch NineStarAnalyzer to use the mock
+    with pytest. MonkeyPatch.context() as monkeypatch:
+        monkeypatch.setattr("genoutfit_api.app.recommendation.NineStarAnalyzer", lambda: mock_analyzer)
+
+        # Call the function
+        lucky_color = get_daily_lucky_color(user_uuid, test_date, db=mock_db)
+
+        # Assertions
+        assert lucky_color == "粉紅色"
+        mock_users_collection.find_one.assert_called_once_with({"uuid": user_uuid})
+        mock_analyzer.get_basic_nine_star_info.assert_called_once()
+        mock_analyzer.get_daily_flying_star.assert_called_once()
+        mock_analyzer.recommend_color.assert_called_once()
+
+@pytest.mark.asyncio
+async def test_get_daily_lucky_color_profile_not_found():
+    """Test when user profile is not found."""
+    user_uuid = "nonexistent_user"
+    test_date = datetime(2024, 8, 10).date()
+
+    # Mock the database dependency
+    mock_db = MagicMock()
+    mock_users_collection = MagicMock()
+    mock_db.users = mock_users_collection
+    mock_users_collection.find_one.return_value = None
+
+    lucky_color = get_daily_lucky_color(user_uuid, test_date, db=mock_db)
+    assert lucky_color is None
+    
+@pytest.mark.asyncio
+async def test_get_daily_lucky_color_missing_birthday_gender():
+    """Test when birthday or gender is missing in user profile."""
+    user_uuid = "test_user"
+    test_date = datetime(2024, 8, 10).date()
+
+    # Mock the database dependency
+    mock_db = MagicMock()
+    mock_users_collection = MagicMock()
+    mock_db.users = mock_users_collection
+
+    # Mock user profile with missing birthday and gender
+    user_profile = {
+        "uuid": user_uuid
+    }
+    mock_users_collection.find_one.return_value = user_profile
+
+    lucky_coler =     get_daily_lucky_color(user_uuid, test_date, db=mock_db)
+    assert lucky_coler is None
+    
