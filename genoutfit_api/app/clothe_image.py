@@ -16,13 +16,13 @@ from utilities.auth import get_current_user_uuid
 from utilities.logger_config import logger
 from utilities.config import settings
 from utilities.llm_client import get_llm_client
-from utilities.database import get_es_client  # 確保匯入 get_mongo_db 和 get_es_client
+from utilities.database import get_es_client
 from models.clothe_models import ClotheMetadata, ClotheDocument
-
-
 # LangChain and Google Gemini imports
 from langchain_core.messages import HumanMessage
-from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings # <-- 1. Import Embeddings
+from langchain_elasticsearch import ElasticsearchStore # <-- 2. Import ElasticsearchStore
+from langchain_core.documents import Document # <-- 3. Import Document
 from PIL import Image
 
 router = APIRouter()
@@ -58,7 +58,7 @@ async def upload_clothe_images(
     files: List[UploadFile] = File(...)
 ) -> JSONResponse:
     # 最多一次上傳6張圖
-    if len(files) > 6:
+    if len(files) > 10:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
             detail="Too many files. A maximum of 6 files are allowed per request."
@@ -133,21 +133,25 @@ async def parse_and_analyze_images(files_data: List[dict], user_uuid: str)-> Lis
     try:
         llm = get_llm_client()
         analysis_prompt_template = get_clothe_parser_prompt()
+        # 4. Initialize the embeddings model
+        embeddings_model = GoogleGenerativeAIEmbeddings(
+            model=settings.GEMINI_EMBEDDING_MODEL,
+            google_api_key=settings.GEMINI_API_KEY
+        )
     except Exception as e:
         logger.error("Failed to initialize Gemini model or load prompt: %s", e)
         raise HTTPException(status_code=500, detail="Failed to initialize analysis service.")
 
-    es = get_es_client()
+    es_client = get_es_client() # Get the Elasticsearch client instance
 
     processed_files_info = []
+    documents_to_index = []
 
     for file_data in files_data:
         filename = file_data["filename"]
         image_base64 = file_data["contents"]
         processed_filename_url = file_data.get("image_url", None)
         try:
- 
-            
             message = HumanMessage(
                 content=[
                     {"type": "text", "text": analysis_prompt_template},
@@ -163,21 +167,59 @@ async def parse_and_analyze_images(files_data: List[dict], user_uuid: str)-> Lis
             analysis_content = response.content.strip().replace("```json", "").replace("```", "").strip()
             analysis_json = json.loads(analysis_content)
             
-            # 分析的結果用elasticsearch存起來
-            doc_id = uuid.uuid4().hex
-            document_to_index = {
-                "metadata": {
-                    "user_uuid": user_uuid,
-                    "original_filename": filename,
-                    "document_id": doc_id,
-                    "image_url":  processed_filename_url
-                },
-                "analysis": analysis_json
-            }
+            # --- START: Enhanced logging and validation ---
+            logger.info(f"Received raw analysis JSON for {filename}: {analysis_json}") # Log the raw JSON
+
+            # The LLM might return a list. We'll process only the first valid dictionary item.
+            if isinstance(analysis_json, list):
+                logger.warning("LLM returned a list, attempting to find the first valid dictionary item.")
+                # Find the first dictionary in the list
+                first_dict_item = next((item for item in analysis_json if isinstance(item, dict)), None)
+                if first_dict_item:
+                    analysis_json = first_dict_item
+                else:
+                    # If no dictionary is found in the list, raise an error
+                    raise ValueError("LLM returned a list, but no valid dictionary item was found inside.")
             
-            es.index(index=user_uuid, id=doc_id, document=document_to_index)
-            logger.info("Index name(user__uuid):%s Indexed document: %s  ", user_uuid, doc_id)
-            logger.info(document_to_index)
+            # After potential list processing, ensure we have a dictionary
+            if not isinstance(analysis_json, dict):
+                raise TypeError(f"Processed analysis result is not a dictionary (type: {type(analysis_json)}).")
+            # --- END: Enhanced logging and validation ---
+
+            # 5. Prepare a LangChain Document object for indexing
+            doc_id = uuid.uuid4().hex
+            
+            # The text content that will be converted to a vector
+            page_content = json.dumps(analysis_json, ensure_ascii=False)
+            
+            # --- START: Refactor metadata creation to handle list in item_analysis ---
+            # Extract the item_analysis part, which the LLM returns as a list.
+            item_analysis_list = analysis_json.get("item_analysis", [])
+            
+            # Take the first dictionary from the list for flattening into metadata.
+            item_details_to_flatten = {}
+            if isinstance(item_analysis_list, list) and item_analysis_list:
+                first_item = item_analysis_list[0]
+                if isinstance(first_item, dict):
+                    item_details_to_flatten = first_item
+                else:
+                    logger.warning(f"Item in 'item_analysis' is not a dictionary for {filename}. Skipping.")
+            
+            metadata = {
+                "user_uuid": user_uuid,
+                "original_filename": filename,
+                "outfit_id": doc_id, # Use a consistent key like 'outfit_id'
+                "image_url":  processed_filename_url,
+                **item_details_to_flatten # Flatten the extracted item details
+            }
+            # --- END: Refactor metadata creation ---
+            
+            # Create a Document object
+            doc = Document(page_content=page_content, metadata=metadata)
+            documents_to_index.append(doc)
+
+            logger.info("Prepared document for indexing with outfit_id: %s", doc_id)
+            
             processed_files_info.append({
                 "filename": filename,
                 "document_id": doc_id,
@@ -191,5 +233,34 @@ async def parse_and_analyze_images(files_data: List[dict], user_uuid: str)-> Lis
         except Exception as e:
             logger.error("An error occurred while processing file %s: %s", filename, e)
             processed_files_info.append({"filename": filename, "status": "failed", "error": str(e)})
+
+    # 6. Index all documents at once using ElasticsearchStore
+    if documents_to_index:
+        try:
+            logger.info(f"Indexing {len(documents_to_index)} documents into index '{user_uuid}'...")
+            
+            # --- START: Refactor indexing to correctly use the 'ids' parameter ---
+            # 1. First, create an instance of the ElasticsearchStore
+            store = ElasticsearchStore(
+                embedding=embeddings_model,
+                es_connection=es_client,
+                index_name=user_uuid
+            )
+            
+            # 2. Then, add the documents with their corresponding IDs
+            store.add_documents(
+                documents=documents_to_index,
+                ids=[doc.metadata['outfit_id'] for doc in documents_to_index]
+            )
+            # --- END: Refactor indexing ---
+
+            logger.info("Successfully indexed all documents.")
+        except Exception as e:
+            logger.error(f"Failed to index documents into Elasticsearch: {e}", exc_info=True)
+            # Mark all files in this batch as failed because indexing failed
+            for info in processed_files_info:
+                if info['status'] == 'processed':
+                    info['status'] = 'failed'
+                    info['error'] = 'Failed to save to database.'
     
     return processed_files_info
