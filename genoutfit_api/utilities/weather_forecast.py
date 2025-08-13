@@ -48,7 +48,7 @@ async def get_weather_forecast(location: str, date: datetime) -> WeatherForecast
 
         logger.info("Sending weather forecast request for location: %s, date: %s", location, date_str)
         response = await asyncio.to_thread(llm.invoke, prompt)
-        logger.info("Received weather forecast response: %s", response.content)
+        logger.debug("Received weather forecast response: %s", response.content)
 
         # Parse the JSON response
         try:

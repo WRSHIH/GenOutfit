@@ -108,13 +108,14 @@ async def recommend_outfits(user_uuid: str = Depends(get_current_user_uuid),
         weather_forecast = None
         if user_query_keys.location and user_query_keys.date:
             weather_forecast = await get_weather_forecast(user_query_keys.location, user_query_keys.date)
+            logger.info("Weather forecast for location %s on date %s: %s", user_query_keys.location, user_query_keys.date, weather_forecast.summary if weather_forecast else "No forecast available")
         else:
             logger.warning("Location or date not provided in user query, skipping weather forecast.")
         
         lucky_color = None
         if user_query_keys.date:
             lucky_color = await get_daily_lucky_color(user_uuid, user_query_keys.date, db) # Pass the resolved db client
-        
+            logger.info("Lucky color for user %s on %s: %s", user_uuid, user_query_keys.date, lucky_color)
 
         # 3. RAG with Elasticsearch to find suitable outfits
         recommendations = await get_rag_recommendations(user_uuid, user_query_keys, weather_forecast, lucky_color, es_client)
@@ -325,7 +326,7 @@ async def get_daily_lucky_color(user_uuid: str, date: datetime.date, db) -> str 
     try:
         # The db object is already resolved, no need for 'await'
         users_collection = db.users
-        user_profile = await users_collection.find_one({"uuid": user_uuid})
+        user_profile = users_collection.find_one({"uuid": user_uuid})
 
         if not user_profile:
             logger.warning("Profile not found for user UUID: %s", user_uuid)
