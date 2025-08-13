@@ -1,8 +1,9 @@
 import asyncio
 import json
 import os
-from typing import Dict
+from typing import Dict, List, Optional
 from datetime import datetime
+from pydantic import BaseModel
 
 from utilities.llm_client import get_llm_client
 from utilities.logger_config import logger
@@ -21,7 +22,20 @@ def get_weather_forecast_prompt():
             raise FileNotFoundError(f"Weather forecast prompt file not found at {prompt_path}")
     return _weather_forecast_prompt
 
-async def get_weather_forecast(location: str, date: datetime) -> Dict:
+class ForecastItem(BaseModel):
+    time_period: str
+    weather_condition: str
+    temperature_range: str
+    rain_probability: str
+    advice: str
+
+class WeatherForecast(BaseModel):
+    location: str
+    date: str
+    summary: str
+    forecast: List[ForecastItem]
+
+async def get_weather_forecast(location: str, date: datetime) -> WeatherForecast | None :
     """
     使用 LangChain 和 Gemini API 獲取天氣預報。
     """
@@ -38,23 +52,38 @@ async def get_weather_forecast(location: str, date: datetime) -> Dict:
 
         # Parse the JSON response
         try:
-            weather_data = json.loads(response.content)
-            return weather_data
+            response_content = response.content.strip()
+            if not response_content:
+                logger.warning("Received empty response from LLM.")
+                return None
+
+            if "```json" in response_content:
+                response_content = response_content.replace("```json", "").replace("```", "").strip()
+
+            weather_data = json.loads(response_content)
+            forecast_items = [ForecastItem(**item) for item in weather_data.get("forecast", [])]
+            return WeatherForecast(
+                location=weather_data["location"],
+                date=weather_data["date"],
+                summary=weather_data["summary"],
+                forecast=forecast_items,
+            )
         except json.JSONDecodeError as e:
             logger.error("Failed to decode JSON response: %s", e)
             logger.error("Response content: %s", response.content)
-            return {
-                "location": location,
-                "date": date_str,
-                "summary": "無法取得天氣資訊",
-                "forecast": []
-            }
-
+            # Create default ForecastItems
+            default_forecast = [
+                ForecastItem(time_period="早上", weather_condition="無法取得天氣資訊", temperature_range="N/A", rain_probability="N/A", advice="N/A"),
+                ForecastItem(time_period="下午", weather_condition="無法取得天氣資訊", temperature_range="N/A", rain_probability="N/A", advice="N/A"),
+                ForecastItem(time_period="晚上", weather_condition="無法取得天氣資訊", temperature_range="N/A", rain_probability="N/A", advice="N/A"),
+            ]
+            return None
     except Exception as e:
         logger.error("Weather forecast retrieval failed: %s", e)
-        return {
-            "location": location,
-            "date": date.strftime("%Y-%m-%d"),
-            "summary": "無法取得天氣資訊",
-            "forecast": []
-        }
+        # Create default ForecastItems
+        default_forecast = [
+            ForecastItem(time_period="早上", weather_condition="無法取得天氣資訊", temperature_range="N/A", rain_probability="N/A", advice="N/A"),
+            ForecastItem(time_period="下午", weather_condition="無法取得天氣資訊", temperature_range="N/A", rain_probability="N/A", advice="N/A"),
+            ForecastItem(time_period="晚上", weather_condition="無法取得天氣資訊", temperature_range="N/A", rain_probability="N/A", advice="N/A"),
+        ]
+        return None

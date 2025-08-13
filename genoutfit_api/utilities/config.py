@@ -29,6 +29,8 @@ class Settings:
     # AI API Settings
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "your_default_gemini_api_key")
     GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")  # 預設使用 Gemini 2.5 Pro 模型
+    GEMINI_EMBEDDING_MODEL: str = os.getenv("GEMINI_EMBEDDING_MODEL", "models/text-embedding-004")  # 預設使用 Gemini 的嵌入模型
+    #GEMINI_EMBEDDING_MODEL: str = os.getenv("GEMINI_EMBEDDING_MODEL", "models/gemini-embedding-001")  # 預設使用 Gemini 的嵌入模型
     
     # 使用讀取到的變數來建立 MongoDB 連線字串
     # ?authSource=admin 是必要的，因為我們是用 root 使用者進行認證

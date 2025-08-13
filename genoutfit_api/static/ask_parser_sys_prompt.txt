@@ -6,7 +6,7 @@
     *   請直接輸出 JSON 格式，不要有任何多餘的文字。
     *   JSON 格式如下：
         ```json
-        {"location":"地點", "date": "YYYY-MM-DD", "time_period":"早上/下午/晚上", "occasion":"場合", "overall_style": "穿搭風格"}
+        {"location":"地點", "date": "YYYY-MM-DD", "time_period":"早上/下午/晚上/整天", "occasion":"場合", "overall_style": "穿搭風格"}
         ```
     *   JSON 的 value 須為繁體中文。
     *   分析原則：

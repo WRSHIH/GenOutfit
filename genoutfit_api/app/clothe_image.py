@@ -107,7 +107,7 @@ async def upload_clothe_images(
                 base64_string = base64.b64encode(contents).decode('utf-8')  # 將二進位資料轉為 Base64 字串
                 files_data.append({"filename": file.filename,
                                 "contents": base64_string,
-                                "processed_filename": processed_filename})
+                                "image_url": processed_file_path})
                 
         processed_files_info = await parse_and_analyze_images(files_data, user_uuid)
     except Exception as e:
@@ -144,7 +144,7 @@ async def parse_and_analyze_images(files_data: List[dict], user_uuid: str)-> Lis
     for file_data in files_data:
         filename = file_data["filename"]
         image_base64 = file_data["contents"]
-        processed_filename = file_data.get("processed_filename", None)
+        processed_filename_url = file_data.get("image_url", None)
         try:
  
             
@@ -170,7 +170,7 @@ async def parse_and_analyze_images(files_data: List[dict], user_uuid: str)-> Lis
                     "user_uuid": user_uuid,
                     "original_filename": filename,
                     "document_id": doc_id,
-                    "processed_filename":  processed_filename
+                    "image_url":  processed_filename_url
                 },
                 "analysis": analysis_json
             }

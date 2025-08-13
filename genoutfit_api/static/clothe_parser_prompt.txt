@@ -30,11 +30,11 @@
     "weather_suitability": {
       "hot_weather": {
         "suitable": false,
-        "reason": "這套穿搭包含外套，在炎熱的天氣下穿著會感到悶熱。"
+        "reason": "這件衣，在炎熱的天氣下穿著會感到悶熱。"
       },
       "rainy_weather": {
         "suitable": false,
-        "reason": "這套穿搭的材質不具備防水功能，不適合在雨天穿著。"
+        "reason": "這件的材質不具備防水功能，不適合在雨天穿著。"
       },
       "cold_weather": {
         "suitable": false,
@@ -42,7 +42,7 @@
       },
       "comfortable_weather": {
         "suitable": true,
-        "reason": "這套穿搭包含輕薄外套與長褲，非常適合涼爽但又不嚴寒的舒適天氣。"
+        "reason": "這件長褲，非常適合涼爽但又不嚴寒的舒適天氣。"
       }
     },
     "styling_suggestions": [

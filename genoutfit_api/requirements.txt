@@ -1,6 +1,8 @@
 dotenv
 elasticsearch==9.1
 fastapi
+langchain
+langchain_elasticsearch
 langchain-google-genai
 onnxruntime
 Pillow
