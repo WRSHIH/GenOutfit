@@ -4,7 +4,7 @@ import json
 import configparser
 import datetime
 from typing import Dict, Any
-
+from .logger_config import logger
 class NineStarAnalyzer:
     """
     一個整合了本命、流日飛星的高級紫白九星分析器。

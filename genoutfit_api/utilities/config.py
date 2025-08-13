@@ -47,4 +47,8 @@ class Settings:
     # 新增：圖片儲存路徑
     OUTFIT_IMAGE_DIR: str = os.getenv('OUTFIT_IMAGE_DIR', "uploads/outfits") #不可改不開放，否則make run-api會permission denied
 
+    # Try-On Service Settings
+    TRY_ON_ACCESS_KEY: str = os.getenv("TRY_ON_ACCESS_KEY", "your_default_try_on_access_key")
+    TRY_ON_SECRET_KEY: str = os.getenv("TRY_ON_SECRET_KEY", "your_default_try_on_secret_key")
+
 settings = Settings()

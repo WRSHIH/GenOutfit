@@ -2,6 +2,9 @@ import asyncio
 import json
 import os
 import datetime
+import tempfile
+import shutil
+import requests
 from fastapi import APIRouter, Depends, HTTPException, Form
 from pydantic import BaseModel, Field
 from typing import List, Dict, Optional
@@ -9,13 +12,17 @@ from uuid import UUID
 from enum import Enum
 
 from elasticsearch import Elasticsearch
-from langchain_core.messages import HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain.chains import RetrievalQA
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_elasticsearch import ElasticsearchStore  # Import from langchain-elasticsearch
-from langchain.prompts import PromptTemplate
+from langchain_core.prompts import ChatPromptTemplate
+from langchain.chains.combine_documents import create_stuff_documents_chain
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.runnables import RunnablePassthrough
+from langchain_core.documents import Document
 
+
+from models.user_models import GenderEnum
 from utilities.llm_client import get_llm_client
 from utilities.weather_forecast import get_weather_forecast, WeatherForecast
 from utilities import database
@@ -23,9 +30,9 @@ from utilities.logger_config import logger
 from utilities.auth import get_current_user_uuid
 from utilities.nine_star import NineStarAnalyzer
 from utilities.config import settings
-
-from models.user_models import GenderEnum
 from utilities.database import get_mongo_db, get_es_client
+from utilities.try_on import VirtualTryOn
+
 from fastapi import Depends, HTTPException
 
 router = APIRouter()
@@ -41,7 +48,8 @@ class RecommendationItem(BaseModel):
 class Outfit(BaseModel):
     outfit_id: str
     recommendation_reason: str
-    items: List[RecommendationItem]
+#    items: List[RecommendationItem]
+    try_on_status_url: str
 
 class ResponseType(str, Enum):
     recommendation = "recommendation"
@@ -154,12 +162,6 @@ async def analyze_user_request(user_query: str) -> Dict | str:
         return str(e)  # Return the error message as a string for the API response
 
 
-from langchain_core.prompts import ChatPromptTemplate
-from langchain.chains.combine_documents import create_stuff_documents_chain
-from langchain.chains import create_retrieval_chain
-from langchain_core.output_parsers import StrOutputParser
-from langchain_core.runnables import RunnablePassthrough
-from langchain_core.documents import Document
 
 def format_docs(docs: List[Document]) -> str:
     """
@@ -281,6 +283,11 @@ async def get_rag_recommendations(user_id: UUID, query_keys: UserQueryAnalysisRe
                     else:
                         logger.warning("Outfit ID not found in retrieved documents for outfit: %s", outfit)
         
+        # Get user's profile to get person image
+        # 輸出目錄為 <OUTFIT_IMAGE_DIR>/<user_uuid>/
+        personal_image_url = os.path.join(settings.OUTFIT_IMAGE_DIR, user_id, "front_image.png") # TODO: need to get from user profile
+        
+        
         # Convert the data for data validation
         overall_summary = llm_plan.get("overall_summary", "No summary available.")
         outfits_plan = llm_plan.get("outfits", [])
@@ -299,12 +306,21 @@ async def get_rag_recommendations(user_id: UUID, query_keys: UserQueryAnalysisRe
                 )
                 items_for_outfit.append(item)
             
+            #outfit = Outfit(
+            #    outfit_id = outfit_id,
+            #    recommendation_reason = outfit_plan.get("recommendation_reason", ""),
+            #    items = items_for_outfit
+            #)
+            
+            try_on_image_status_url = try_on_virtual_clothes(personal_image_url, items_for_outfit)    
+            
             outfit = Outfit(
-                outfit_id = outfit_id,
-                recommendation_reason = outfit_plan.get("recommendation_reason", ""),
-                items = items_for_outfit
+               outfit_id = outfit_id,
+               recommendation_reason = outfit_plan.get("recommendation_reason", ""),
+               try_on_status_url = try_on_image_status_url
             )
             outfits.append(outfit)
+            
 
         # Create the final RecommendationResponse object
         recommendations = RecommendationResponse(
@@ -319,6 +335,54 @@ async def get_rag_recommendations(user_id: UUID, query_keys: UserQueryAnalysisRe
         logger.error("RAG recommendation failed: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail="An error occurred during recommendation.")
     
+def try_on_virtual_clothes(human_image_url: str, clothes_info: list, category: Optional[str] = None) -> str | None:
+    """
+    將人物模型圖片和服裝圖片傳送到虛擬試衣服務，並返回增加生成的試衣圖片詢問Task status的url。
+    """
+    
+#    return f"https://api-beijing.klingai.com/v1/images/kolors-virtual-try-on/fdsafdcv13r09fdsaf93erf" #for test
+
+    try_on_service = VirtualTryOn(access_key=settings.TRY_ON_ACCESS_KEY, secret_key=settings.TRY_ON_SECRET_KEY)
+    
+    for index, clothes in enumerate(clothes_info):
+        clothes_image_url = clothes.image_url
+        if not clothes_image_url:
+            logger.warning("Clothes image URL is missing for item: %s", clothes.item_type)
+            return None  # Skip if no image URL is provided
+        
+        # 處理虛擬試衣請求
+        if index == len(clothes_info) - 1: #last item
+            try_on_task_status_url = try_on_service.post_try_on_task(human_image_url, clothes_image_url, category)
+            if not try_on_task_status_url:
+                logger.error("Failed to create try on task for item: %s", clothes.item_type)
+                return None #give up if any item fails
+            return try_on_task_status_url
+        else:
+            try_on_image_url = try_on_service.execute(human_image_url, clothes_image_url, category)
+            #download the image from try_on_image_url of http
+            if not try_on_image_url:
+                logger.error("Failed to create try on task for item: %s", clothes.item_type)
+                return None #give up if any item fails
+            
+            # Download the image from try_on_image_url to a temporary file
+            try:
+                response = requests.get(try_on_image_url, stream=True)
+                response.raise_for_status()  # Raise HTTPError for bad responses (4xx or 5xx)
+                
+                temp_file = tempfile.NamedTemporaryFile(delete=False, suffix=".png")
+                with open(temp_file.name, 'wb') as out_file:
+                    shutil.copyfileobj(response.raw, out_file)
+                
+                # Set the temporary file path as the new human_image_url for the next iteration
+                human_image_url = temp_file.name
+                logger.info("Downloaded try-on image to temp file: %s", human_image_url)
+            except requests.exceptions.RequestException as e:
+                logger.error("Failed to download try-on image: %s", e)
+                return None
+            except Exception as e:
+                logger.error("Failed to save try-on image to temp file: %s", e)
+                return None
+        
 async def get_daily_lucky_color(user_uuid: str, date: datetime.date, db) -> str | None:
     """
     Returns the lucky color for a specific day based on user's profile and Nine Star Astrology.

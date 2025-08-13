@@ -168,10 +168,11 @@ deploy-server: ## Copy all files to server for deployment
 
 .PHONY: debug
 debug: ## debug
-#	python -m  pytest -s genoutfit_api/tests/app/test_clothe_image.py::test_parse_single_image
-#	python -m  pytest -s genoutfit_api/tests/app/test_clothe_image.py::test_upload_clothe_image_success
-#	python -m  pytest -s genoutfit_api/tests/app/test_clothe_image.py
-#	python -m  pytest -s -k analyze_user_request genoutfit_api/tests/app/test_recommendation.py
-#	python -m  pytest -s -k get_weather_forecast genoutfit_api/tests/utilities/test_weather_forecast.py
-	python -m  pytest -s -k get_daily_lucky_color genoutfit_api/tests/app/test_recommendation.py
-#	python -m  pytest -s genoutfit_api/tests/app/test_recommendation.py::test_get_daily_lucky_color
+#	python -m pytest -s genoutfit_api/tests/app/test_clothe_image.py::test_parse_single_image
+#	python -m pytest -s genoutfit_api/tests/app/test_clothe_image.py::test_upload_clothe_image_success
+#	python -m pytest -s genoutfit_api/tests/app/test_clothe_image.py
+#	python -m pytest -s -k analyze_user_request genoutfit_api/tests/app/test_recommendation.py
+#	python -m pytest -s -k get_weather_forecast genoutfit_api/tests/utilities/test_weather_forecast.py
+#	python -m pytest -s -k get_daily_lucky_color genoutfit_api/tests/app/test_recommendation.py
+#	python -m pytest -s genoutfit_api/tests/app/test_recommendation.py::test_get_daily_lucky_color
+	python -m pytest -s genoutfit_api/tests/utilities/test_try_on.py::TestVirtualTryOn::test_execute_integration
