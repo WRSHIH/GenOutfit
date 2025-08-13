@@ -88,7 +88,8 @@ class UserQueryAnalysisResult(BaseModel):
 @router.post("/recommendation", response_model=RecommendationResponse,  dependencies=[Depends(get_current_user_uuid)])
 async def recommend_outfits(user_uuid: str = Depends(get_current_user_uuid),
                             user_query: str = Form(..., description="User's query for outfit recommendation"),
-                            es_client: Elasticsearch = Depends(database.get_es_client)):
+                            es_client: Elasticsearch = Depends(database.get_es_client),
+                            db = Depends(get_mongo_db)): # Add the dependency here
     """
     Recommends outfits based on user query, location, time, and weather conditions.
     """
@@ -112,7 +113,7 @@ async def recommend_outfits(user_uuid: str = Depends(get_current_user_uuid),
         
         lucky_color = None
         if user_query_keys.date:
-            lucky_color = await get_daily_lucky_color(user_uuid, user_query_keys.date)
+            lucky_color =  get_daily_lucky_color(user_uuid, user_query_keys.date, db) # Pass the resolved db client
         
 
         # 3. RAG with Elasticsearch to find suitable outfits
@@ -157,13 +158,123 @@ from langchain.chains.combine_documents import create_stuff_documents_chain
 from langchain.chains import create_retrieval_chain
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnablePassthrough
+from langchain_core.documents import Document
+
+def format_docs(docs: List[Document]) -> str:
+    """
+    Prepares the document context for the LLM by formatting each document
+    to include its page content and metadata.
+    """
+    return "\n\n".join(
+        f"Content: {doc.page_content}\nMetadata: {json.dumps(doc.metadata, ensure_ascii=False)}" for doc in docs
+    )
+
+# async def get_rag_recommendations_NG(user_id: UUID, query_keys: UserQueryAnalysisResult, weather_forecast: WeatherForecast | None, luck_color: str | None = None, es_client = Depends(get_es_client)) -> RecommendationResponse:
+#     """
+#     Retrieves outfit recommendations using RAG based on analysis and weather.
+#     """
+#     try:
+#         # 1. Prepare the query
+#         query = f"Find outfits suitable for: {query_keys.occasion}, {query_keys.overall_style}. "
+#         if weather_forecast:
+#             time_period_temperature = None
+#             if query_keys.time_period and weather_forecast.forecast:
+#                 for forecast in weather_forecast.forecast:
+#                     if forecast.time_period == query_keys.time_period:
+#                         time_period_temperature = forecast.temperature_range
+#                         break
+#             if time_period_temperature:
+#                 query += f"Consider the weather: {weather_forecast.summary}, temperature: {time_period_temperature}. "
+#             else:
+#                 query += f"Consider the weather: {weather_forecast.summary}, temperature: {weather_forecast.forecast[0].temperature_range if weather_forecast.forecast else 'N/A'}. "
+#         if luck_color:
+#             query += f"Incorporate the lucky color: {luck_color}. "
+
+#         # 2. Retrieve relevant documents from Elasticsearch
+#         embeddings_model = GoogleGenerativeAIEmbeddings(
+#             model=settings.GEMINI_EMBEDDING_MODEL,
+#             google_api_key=settings.GEMINI_API_KEY)
+
+#         es_store = ElasticsearchStore(
+#             es_connection=es_client,
+#             index_name=str(user_id),
+#             embedding=embeddings_model,
+#         )
+#         retriever = es_store.as_retriever(search_kwargs={"k": 3})
+
+#         # 3. Use Langchain Expression Language (LCEL) to build the RAG chain
+#         llm = get_llm_client()
+#         system_prompt = get_recommendation_sys_prompt()
+#         prompt_template = ChatPromptTemplate.from_template(system_prompt)
+
+#         # Define the RAG chain using the pipe operator
+#         rag_chain = (
+#             {
+#                 "context": retriever | format_docs, 
+#                 "query": RunnablePassthrough()
+#             }
+#             | prompt_template
+#             | llm
+#             | StrOutputParser()
+#         )
+
+#         # Run the query
+#         result_json_str = await rag_chain.ainvoke(query)
+#         logger.info("RAG query result: %s", result_json_str)
+
+#         # 4. Format the results into RecommendationResponse
+#         llm_output = json.loads(result_json_str)
+
+#         overall_summary = llm_output.get("overall_summary", "No summary available.")
+#         outfits_data = llm_output.get("outfits", [])
+
+#         # Create Outfit objects from outfits_data
+#         outfits = []
+#         for outfit_data in outfits_data[:3]:
+#             items = []
+#             for item_data in outfit_data.get("items", []):
+#                 item = RecommendationItem(
+#                     item_type=item_data["item_type"],
+#                     image_url=item_data["image_url"],
+#                     style=item_data["style"],
+#                     color=item_data["color"],
+#                     pattern=item_data["pattern"],
+#                     material=item_data["material"]
+#                 )
+#                 items.append(item)
+
+#             outfit = Outfit(
+#                 outfit_id=outfit_data["outfit_id"],
+#                 recommendation_reason=outfit_data["recommendation_reason"],
+#                 items=items
+#             )
+#             outfits.append(outfit)
+
+#         # Create the RecommendationResponse object
+#         recommendations = RecommendationResponse(
+#             type=ResponseType.recommendation,
+#             overall_summary=overall_summary,
+#             outfits=outfits
+#         )
+
+#         return recommendations
+
+#     except Exception as e:
+#         logger.error("RAG recommendation failed: %s", e)
+#         raise
 
 async def get_rag_recommendations(user_id: UUID, query_keys: UserQueryAnalysisResult, weather_forecast: WeatherForecast | None, luck_color: str | None = None, es_client = Depends(get_es_client)) -> RecommendationResponse:
     """
     Retrieves outfit recommendations using RAG based on analysis and weather.
+    This function uses a two-step process:
+    1. Retrieve documents from Elasticsearch and ask the LLM to create a "plan" 
+       (selecting outfit_ids and providing reasons).
+    2. Enrich the plan with actual data (like image_url) from the retrieved documents 
+       to ensure data accuracy.
     """
+    logger.info("Starting RAG recommendation process for user_id: %s", user_id)
     try:
-        # 1. Prepare the query
+        # 1. Prepare the query for retrieval
         query = f"Find outfits suitable for: {query_keys.occasion}, {query_keys.overall_style}. "
         if weather_forecast:
             time_period_temperature = None
@@ -174,8 +285,8 @@ async def get_rag_recommendations(user_id: UUID, query_keys: UserQueryAnalysisRe
                         break
             if time_period_temperature:
                 query += f"Consider the weather: {weather_forecast.summary}, temperature: {time_period_temperature}. "
-            else:
-                query += f"Consider the weather: {weather_forecast.summary}, temperature: {weather_forecast.forecast[0].temperature_range if weather_forecast.forecast else 'N/A'}. "
+            elif weather_forecast.forecast:
+                query += f"Consider the weather: {weather_forecast.summary}, temperature: {weather_forecast.forecast[0].temperature_range}. "
         if luck_color:
             query += f"Incorporate the lucky color: {luck_color}. "
 
@@ -189,54 +300,92 @@ async def get_rag_recommendations(user_id: UUID, query_keys: UserQueryAnalysisRe
             index_name=str(user_id),
             embedding=embeddings_model,
         )
-        retriever = es_store.as_retriever(search_kwargs={"k": 3})
+        # Retrieve more documents to give the LLM a better selection pool
+        retriever = es_store.as_retriever(search_kwargs={"k": 6})
+        
+        # Manually retrieve documents to be used for both LLM context and later data enrichment
+        retrieved_docs = await retriever.ainvoke(query)
 
-        # 3. Use Langchain Expression Language (LCEL) to build the RAG chain
+        # --- START: Add this block to log the retrieved documents ---
+        logger.debug(f"--- Retrieved {len(retrieved_docs)} documents from Elasticsearch for the query ---")
+        for i, doc in enumerate(retrieved_docs):
+            logger.debug("Document [%d]:", i+1)
+            logger.debug("  - Page Content: %s", doc.page_content)
+            logger.debug(f"  - Metadata: %s", doc.metadata)
+        logger.debug("-----------------------------------------------------------------")
+        # --- END: Add this block ---
+
+        # Create a lookup map from outfit_id to the full document for easy and fast access
+        docs_by_outfit_id = {
+            doc.metadata['outfit_id']: doc 
+            for doc in retrieved_docs if 'outfit_id' in doc.metadata
+        }
+
+        # 3. Use Langchain to get a recommendation plan from the LLM
         llm = get_llm_client()
         system_prompt = get_recommendation_sys_prompt()
         prompt_template = ChatPromptTemplate.from_template(system_prompt)
 
-        # Define the RAG chain using the pipe operator
+        # Format the context that will be sent to the LLM
+        formatted_context = format_docs(retrieved_docs)
+        logger.debug("--- Context being sent to LLM ---\n%s\n------------------------------------", formatted_context)
+
         rag_chain = (
-            {"context": retriever, "query": RunnablePassthrough()}
+            {
+                "context": lambda x: formatted_context, # Use the pre-formatted context
+                "query": RunnablePassthrough()
+            }
             | prompt_template
             | llm
             | StrOutputParser()
         )
 
-        # Run the query
+        # Run the query to get the plan from the LLM
         result_json_str = await rag_chain.ainvoke(query)
-        logger.info("RAG query result: %s", result_json_str)
+        logger.info("RAG query result (plan from LLM): %s", result_json_str)
 
-        # 4. Format the results into RecommendationResponse
-        llm_output = json.loads(result_json_str)
+        # 4. Parse the LLM's plan and build the final response using original data
+        try:
+            # Clean up potential markdown formatting from the LLM response
+            if "```json" in result_json_str:
+                clean_json_str = result_json_str.split("```json\n", 1)[1].rsplit("\n```", 1)[0]
+            else:
+                clean_json_str = result_json_str
+            llm_plan = json.loads(clean_json_str)
+        except (json.JSONDecodeError, IndexError) as e:
+            logger.error(f"Failed to parse LLM response as JSON: {e}. Response was: {result_json_str}")
+            raise HTTPException(status_code=500, detail="Failed to process recommendation plan.")
 
-        overall_summary = llm_output.get("overall_summary", "No summary available.")
-        outfits_data = llm_output.get("outfits", [])
+        overall_summary = llm_plan.get("overall_summary", "No summary available.")
+        outfits_plan = llm_plan.get("outfits", [])
 
-        # Create Outfit objects from outfits_data
         outfits = []
-        for outfit_data in outfits_data[:3]:
-            items = []
-            for item_data in outfit_data.get("items", []):
-                item = RecommendationItem(
-                    item_type=item_data["item_type"],
-                    image_url=item_data["image_url"],
-                    style=item_data["style"],
-                    color=item_data["color"],
-                    pattern=item_data["pattern"],
-                    material=item_data["material"]
-                )
-                items.append(item)
+        for outfit_plan in outfits_plan:
+            outfit_id = outfit_plan.get("outfit_id")
+            doc = docs_by_outfit_id.get(outfit_id)
 
+            if not doc:
+                logger.warning(f"Outfit ID '{outfit_id}' from LLM not found in retrieved docs. Skipping.")
+                continue
+
+            # Build the RecommendationItem using the *actual* data from Elasticsearch metadata
+            item = RecommendationItem(
+                item_type=doc.metadata.get("item_type", "N/A"),
+                image_url=doc.metadata.get("image_url", "N/A"), # This is now guaranteed to be correct
+                style=doc.metadata.get("style", "N/A"),
+                color=doc.metadata.get("color", []),
+                pattern=doc.metadata.get("pattern", "N/A"),
+                material=doc.metadata.get("material", [])
+            )
+            
             outfit = Outfit(
-                outfit_id=outfit_data["outfit_id"],
-                recommendation_reason=outfit_data["recommendation_reason"],
-                items=items
+                outfit_id=outfit_id,
+                recommendation_reason=outfit_plan.get("recommendation_reason", ""),
+                items=[item] # Assuming one item per outfit_id
             )
             outfits.append(outfit)
 
-        # Create the RecommendationResponse object
+        # Create the final RecommendationResponse object
         recommendations = RecommendationResponse(
             type=ResponseType.recommendation,
             overall_summary=overall_summary,
@@ -246,122 +395,17 @@ async def get_rag_recommendations(user_id: UUID, query_keys: UserQueryAnalysisRe
         return recommendations
 
     except Exception as e:
-        logger.error("RAG recommendation failed: %s", e)
-        raise
-
-
-
-async def get_rag_recommendations_NG(user_id: UUID, query_keys: UserQueryAnalysisResult, weather_forecast: WeatherForecast | None, luck_color: str | None = None, es_client = Depends(get_es_client)) -> RecommendationResponse:
-    """
-    Retrieves outfit recommendations using RAG based on analysis and weather.
-    """
-    try:
-        # 1. Prepare the query
-        query = f"Find outfits suitable for: {query_keys.occasion}, {query_keys.overall_style}. "
-        if weather_forecast:
-            time_period_temperature = None
-            if query_keys.time_period and weather_forecast.forecast:
-                for forecast in weather_forecast.forecast:
-                    if forecast.time_period == query_keys.time_period:
-                        time_period_temperature = forecast.temperature_range
-                        break
-            if time_period_temperature:
-                query += f"Consider the weather: {weather_forecast.summary}, temperature: {time_period_temperature}. "
-            else:
-                query += f"Consider the weather: {weather_forecast.summary}, temperature: {weather_forecast.forecast[0].temperature_range if weather_forecast.forecast else 'N/A'}. "
-        if luck_color:
-            query += f"Incorporate the lucky color: {luck_color}. "
-
-        # 2. Retrieve relevant documents from Elasticsearch
-        # Initialize embedding model
-        embeddings_model = GoogleGenerativeAIEmbeddings(
-            model=settings.GEMINI_EMBEDDING_MODEL,
-            google_api_key=settings.GEMINI_API_KEY)
-
-        # Use ElasticsearchStore to connect to Elasticsearch
-        es_store = ElasticsearchStore(
-            es_connection=es_client,
-            index_name=str(user_id),
-            embedding=embeddings_model,
-        )
-
-        # 3. Use Langchain's RetrievalQA to combine documents and generate recommendations
-        llm = get_llm_client()
-        system_prompt = get_recommendation_sys_prompt()
-
-        # Ensure prompt template has the expected variables
-        prompt_template = PromptTemplate(
-            template=system_prompt,
-            input_variables=["context", "query"]
-        )
-
-        # Create a RetrievalQA chain with proper configuration
-        qa_chain = RetrievalQA.from_chain_type(
-            llm=llm,
-            chain_type="stuff",
-            retriever=es_store.as_retriever(),
-            chain_type_kwargs={
-                "prompt": prompt_template,
-                "document_variable_name": "context"  # This is important
-            },
-            return_source_documents=True,
-        )
-
-        # Run the query
-        result = qa_chain.invoke({"query": query})
-        logger.info("RAG query result: %s", result)
-
-        # 4. Format the results into RecommendationResponse
-        # Parse the JSON string from result["result"]
-        llm_output = json.loads(result["result"])
-
-        # Extract overall_summary and outfits from the parsed JSON
-        #overall_summary = llm_output.get("overall_summary", "No summary available.")
-        outfits_data = llm_output.get("outfits", [])
-
-        # Create Outfit objects from outfits_data, limiting to a maximum of 3 outfits
-        outfits = []
-        for outfit_data in outfits_data[:3]:  # Limit to the first 3 outfits
-            items = []
-            for item_data in outfit_data.get("items", []):
-                item = RecommendationItem(
-                    item_type=item_data["item_type"],
-                    image_url=item_data["image_url"],
-                    style=item_data["style"],
-                    color=item_data["color"],
-                    pattern=item_data["pattern"],
-                    material=item_data["material"]
-                )
-                items.append(item)
-
-            outfit = Outfit(
-                outfit_id=outfit_data["outfit_id"],
-                recommendation_reason=outfit_data["recommendation_reason"],
-                items=items
-            )
-            outfits.append(outfit)
-
-        # Create the RecommendationResponse object
-        recommendations = RecommendationResponse(
-            type=ResponseType.recommendation,
-            #overall_summary=overall_summary,
-            outfits=outfits
-        )
-
-        return recommendations
-
-    except Exception as e:
-        logger.error("RAG recommendation failed: %s", e)
-        raise
+        logger.error(f"RAG recommendation failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail="An error occurred during recommendation.")
     
-async def get_daily_lucky_color(user_uuid: str, date: datetime.date, db = Depends(get_mongo_db)) -> str | None:
+async def get_daily_lucky_color(user_uuid: str, date: datetime.date, db) -> str | None:
     """
     Returns the lucky color for a specific day based on user's profile and Nine Star Astrology.
     """
     try:
-        db = await db  # Resolve the dependency
+        # The db object is already resolved, no need for 'await'
         users_collection = db.users
-        user_profile = users_collection.find_one({"uuid": user_uuid})
+        user_profile = await users_collection.find_one({"uuid": user_uuid})
 
         if not user_profile:
             logger.warning("Profile not found for user UUID: %s", user_uuid)
