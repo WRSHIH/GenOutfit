@@ -88,7 +88,7 @@ def get_recommendation_sys_prompt():
 
 class UserQueryAnalysisResult(BaseModel):
     location: Optional[str] = None
-    date: Optional[datetime.date] = Field(default_factory=datetime.date.today())
+    date: Optional[datetime.date] = Field(default_factory=datetime.date.today)
     time_period: Optional[str] = None
     occasion: Optional[str] = None
     overall_style: Optional[str] = None
