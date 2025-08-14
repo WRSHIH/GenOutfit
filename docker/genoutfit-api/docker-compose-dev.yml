@@ -2,35 +2,59 @@ version: '3.8'
 
 services:
   genoutfit-api:
+    image: genoutfit-api:latest
+    container_name: genoutfit-api
     build:
       context: ../../genoutfit_api
       dockerfile: target/Dockerfile
     ports:
-      - "${API_PORT}:80"
+      - "8080:80"
+    environment:
+      - DOCKER_ENVIRONMENT=true  # 設定環境變數
     env_file:
-      - .env
+      - ../../.env_dev
     volumes:
-      - ../../genoutfit_api:/app
+      #- ../../genoutfit_api:/app 
+      - ../../logs:/logs
+      - ../../uploads:/uploads
     depends_on:
       - mongodb
       - elasticsearch
 
   mongodb:
-    image: mongo:latest
+    image: mongo:4.4
+    container_name: mongodb
     ports:
       - "27017:27017"
     volumes:
-      - mongodb_data:/data/db
+      - ../../mongodb_data:/data/db
+    env_file:
+      - ../../.env_dev
 
   elasticsearch:
-    image: elasticsearch:7.10.1
+    image: elasticsearch:9.1.0
+    container_name: elasticsearch
     ports:
       - "9200:9200"
     environment:
       - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - xpack.security.enabled=false
+      # 新增這行來啟用記憶體鎖定
+      - bootstrap.memory_lock=true
+    # 設置 Docker 容器的記憶體限制，建議至少 2GB
+    mem_limit: 2g
     volumes:
-      - elasticsearch_data:/usr/share/elasticsearch/data
+      - ../../elasticsearch_data:/usr/share/elasticsearch/data
+    env_file:
+      - ../../.env_dev
+    # 為了能鎖定記憶體，需要額外添加 capabilities
+    # 這是 Linux 系統特有的設定，Windows/macOS 上的 Docker 默認已包含
+    cap_add:
+      - IPC_LOCK
 
 volumes:
   mongodb_data:
   elasticsearch_data:
+  logs:
+  uploads:

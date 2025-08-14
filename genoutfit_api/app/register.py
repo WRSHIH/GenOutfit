@@ -5,9 +5,9 @@ from pymongo.database import Database
 from typing import Optional
 from datetime import date
 
-from ..utilities.database import get_mongo_db
-from ..utilities.logger_config import logger
-from ..models.user_models import UserCreate, UserInDB, GenderEnum
+from utilities.database import get_mongo_db
+from utilities.logger_config import logger
+from models.user_models import UserCreate, UserInDB, GenderEnum
 
 router = APIRouter()
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")

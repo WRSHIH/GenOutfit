@@ -1,0 +1,59 @@
+# Makefile for GenOutfit Project
+
+# Define variables
+COMPOSE_PROJECT_NAME = genoutfit
+DOCKER_PATH = docker
+DOCKER_COMPOSE = docker/docker-compose-server.yml
+IMAGE_NAME_API=genoutfit-api
+
+
+.PHONY: $(help)
+help: ## Show this help.
+	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z_-]+:.*?## / {sub("\\\\n",sprintf("\n%22c"," "), $$2);printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+
+
+.PHONY: dev-up
+dev-up: ## Start all services for development using Docker Compose
+	cd $(DOCKER_PATH)/genoutfit-api && docker compose -p $(COMPOSE_PROJECT_NAME) -f docker-compose-dev.yml up -d
+	cd $(DOCKER_PATH)/genoutfit-api && docker compose -p $(COMPOSE_PROJECT_NAME) -f docker-compose-dev.yml logs -f --tail=500
+
+.PHONY: remove-images
+remove-images: ## Remove the stock-api docker image
+	docker rmi $(IMAGE_NAME_API) || true
+
+.PHONY: import-images
+import-images: ## import all docker images for deployment
+	docker load -i $(IMAGE_NAME_API).tar
+
+.PHONY: up
+up: ## start-up all services
+	@mkdir -p uploads/outfits
+	@chmod 777 uploads
+	@chmod 777 uploads/outfits
+	@mkdir -p logs
+	@chmod 777 logs
+	@mkdir -p mongodb_data
+	@chmod 777 mongodb_data
+	@mkdir -p elasticsearch_data
+	@chmod 777 elasticsearch_data
+	docker compose -p $(COMPOSE_PROJECT_NAME) -f $(DOCKER_PATH)/docker-compose-server.yml up -d
+	docker compose -p $(COMPOSE_PROJECT_NAME) -f $(DOCKER_PATH)/docker-compose-server.yml logs -f --tail=500
+
+.PHONY: stop
+stop: ## stop all services
+	docker compose -p $(COMPOSE_PROJECT_NAME) -f $(DOCKER_PATH)/docker-compose-server.yml stop
+
+.PHONY: restart
+restart: ## restart all services
+	docker compose -p $(COMPOSE_PROJECT_NAME) -f $(DOCKER_PATH)/docker-compose-server.yml restart
+	docker compose -p $(COMPOSE_PROJECT_NAME) -f $(DOCKER_PATH)/docker-compose-server.yml logs -f --tail=500
+
+.PHONY: down
+down: ## stop and remove all services
+	docker compose -p $(COMPOSE_PROJECT_NAME) -f $(DOCKER_PATH)/docker-compose-server.yml down --remove-orphans
+
+.PHONY: logs
+logs: ## Show logs of all services
+	docker compose -p $(COMPOSE_PROJECT_NAME) -f $(DOCKER_PATH)/docker-compose-server.yml logs -f --tail=500
+
