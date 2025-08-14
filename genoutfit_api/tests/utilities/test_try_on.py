@@ -215,15 +215,15 @@ class TestVirtualTryOn:
             
         print("Current working directory:", os.getcwd())
         base_dir = os.path.join(os.getcwd(), "genoutfit_api", "tests", "data")
-        human_image_path = os.path.join(base_dir, "person.png")
-        cloth_image_path = os.path.join(base_dir, "pants.jpg")
+        human_image_path = os.path.join(base_dir, "man.png")
+        cloth_image_path = os.path.join(base_dir, "T-shirt.png")
 
         if not os.path.exists(human_image_path) or not os.path.exists(cloth_image_path):
             print(f"Test images not found: {human_image_path}, {cloth_image_path}")
             pytest.skip("Test images human.png and cloth.png must exist in the specified paths.")
 
         try_on_service = VirtualTryOn(access_key=access_key, secret_key=secret_key)
-        result = try_on_service.execute(human_image_path, cloth_image_path, "top")
+        result = try_on_service.execute(human_image_path, cloth_image_path)
 
         assert result is not None, "Execute method should return a URL or None on failure."
         if result:
@@ -250,7 +250,7 @@ class TestVirtualTryOn:
             print("Current working directory:", os.getcwd())
             base_dir = os.path.join(os.getcwd(), "genoutfit_api", "tests", "data")
             human_image_path = os.path.join(base_dir, "person.png")
-            cloth_image_path = os.path.join(base_dir, "pants.jpg")
+            cloth_image_path = os.path.join(base_dir, "T-shirt.png")
 
             if not os.path.exists(human_image_path) or not os.path.exists(cloth_image_path):
                 print(f"Test images not found: {human_image_path}, {cloth_image_path}")

@@ -102,6 +102,7 @@ class VirtualTryOn:
                 response.raise_for_status()
                 
                 status_data = response.json()
+                logger.info("Received status data for task %s: %s", task_id, status_data)
                 task_status = status_data.get('data', {}).get('task_status')
 
                 if task_status == 'succeed':
@@ -160,9 +161,10 @@ class VirtualTryOn:
             headers = self._get_auth_header()
             logger.info("post try on task to %s", self.API_BASE_URL)
             response = requests.post(self.API_BASE_URL, headers=headers, json=task_data)
-            response.raise_for_status()
+            #response.raise_for_status()
             
             result_data = response.json()
+            logger.debug("Response from try on task creation: %s", result_data)
             task_id = result_data.get('data', {}).get('task_id')
 
             if not task_id:
@@ -200,6 +202,8 @@ class VirtualTryOn:
                 return None
             
             task_id = task_status_url.split("/")[-1]
+            logger.info("Waiting for 5 seconds before polling task status for task_id: %s", task_id)
+            time.sleep(5)
             # 開始輪詢任務結果
             final_status = self._poll_task_status(task_status_url)
             if final_status:
@@ -216,3 +220,23 @@ class VirtualTryOn:
             logger.error("An error occurred while creating try on task: %s", e)
             return None
 
+if __name__ == "__main__":
+    access_key = "AeFCB9EfBbYHAdNBTH8eQyKtyQYD8JP8"
+    secret_key = "NMDyRRRYEPg9gMQrDFNL3HDdhPNLpebr"
+
+        
+    print("Current working directory:", os.getcwd())
+    base_dir = os.path.join(os.getcwd(), "genoutfit_api", "tests", "data")
+    human_image_path = os.path.join(base_dir, "person.png")
+    cloth_image_path = os.path.join(base_dir, "pants.jpg")
+
+    if not os.path.exists(human_image_path) or not os.path.exists(cloth_image_path):
+        print(f"Test images not found: {human_image_path}, {cloth_image_path}")
+
+    try_on_service = VirtualTryOn(access_key=access_key, secret_key=secret_key)
+    result = try_on_service.execute(human_image_path, cloth_image_path)
+
+    if result:
+        print(f"Result URL: {result}")
+    else:
+        print("Execute method failed to return a URL.")
