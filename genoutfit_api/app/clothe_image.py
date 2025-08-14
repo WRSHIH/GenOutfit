@@ -102,8 +102,8 @@ async def upload_clothe_images(
             # with open(processed_file_path, "rb") as image_file:
             #     image_base64 = base64.b64encode(image_file.read()).decode('utf-8')
 
-            with open(processed_file_path, "wb") as buffer:
-                shutil.copyfileobj(file.file, buffer)
+            with open(processed_file_path, "wb") as f:
+                f.write(contents)  # 儲存原始檔案內容到處理後的檔案路徑
                 base64_string = base64.b64encode(contents).decode('utf-8')  # 將二進位資料轉為 Base64 字串
                 files_data.append({"filename": file.filename,
                                 "contents": base64_string,

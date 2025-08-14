@@ -49,8 +49,9 @@ async def upload_person_image(
         input_data = await file.read()
         logger.debug("Read %d bytes from uploaded file for user %s.", len(input_data), user_uuid)
         
-        output_data = await asyncio.to_thread(remove, input_data)
-        logger.debug("Background removal completed for user %s.", user_uuid)
+        output_data = input_data  # 預設為原始資料，若 rembg 失敗則不處理
+        #output_data = await asyncio.to_thread(remove, input_data)
+        #logger.debug("Background removal completed for user %s.", user_uuid)
 
         # 步驟 3: 準備儲存路徑並存檔
         # rembg 輸出的檔案是 PNG 格式
