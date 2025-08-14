@@ -9,7 +9,7 @@ services:
     volumes:
       - mongodb_data:/data/db
     env_file:
-      - ../../.env_dev
+      - ../../.env
       
 volumes:
   mongodb_data:

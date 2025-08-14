@@ -5,7 +5,7 @@ from logging.handlers import RotatingFileHandler
 from .config import settings
 
 # 建立一個全域的 logger
-logger = logging.getLogger("genoutfit-api")
+logger = logging.getLogger("genoutfit_api")
 logger.setLevel(settings.LOG_LEVEL)
 
 # 防止重複加入 handler

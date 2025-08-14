@@ -1,9 +1,5 @@
 dotenv
-elasticsearch==9.1
 fastapi
-langchain
-langchain_elasticsearch
-langchain-google-genai
 onnxruntime
 Pillow
 passlib[bcrypt]
@@ -15,11 +11,9 @@ rembg
 uvicorn
 uuid
 
-
 #for testing
 async_timeout
 httpx
 plotly
-pytest
 pytest_asyncio
-pytest-mock
+pytest

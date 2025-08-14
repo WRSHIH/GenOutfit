@@ -48,7 +48,6 @@ genoutfit
     ```
     git clone <repository-url>(https)
     ```
-    Notes. switch to your banch of code
 
 2. **Install MiniConda :**
     If you just wana try it without development, you can skip 1t.    
@@ -69,47 +68,15 @@ genoutfit
     ```
     conda activate ./.venv
     ```
-6. **Check what you can do**
+7. **Configurate the keys:**
+    If you just wana try it without let it workable, you can skip it.
     ```
-    make help
+    cp flask-rest-api/.env_temp flask-rest-api/.env
     ```
-
-7. **Using Cases**
-    - Launch the backend API service for developing APP
-
-        - Eding api keys inside .env_dev if you wanat just try it or develop APP. 
-    
-            ```
-            make dev-up
-            ```
-
-        - Coding genoutfit_app
-
-    - Develop APIs
-        - Eding api keys inside .env_run_api if you wana to develop REST API(Backend). 
-
-        - Lauch required services 
-       
-            ```
-            make run-api
-            ```
-
-        - Stop the genoutfit-api container
-
-            ```
-            docker stop genoutfit-api
-            ```
-            or Stop genoutfit-api by docker desktop
-
-        - Run the genoutfit-api after you chagne the codes of APIs
-            
-            ```
-            makee run-api
-            ```
-
+    edit .env file
 
 
 ## Usage
 
-1. Once the application is running, you can access the API endpoints on http://localhost:8080/docs. 
+1. Once the application is running, you can access the API endpoints on http://localhost:8000/doc. 
 2. You can use 'make help' to know other actions in Makefile and how to use them.

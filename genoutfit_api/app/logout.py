@@ -1,12 +1,10 @@
 from fastapi import APIRouter, Depends, status
 from pymongo.database import Database
 from datetime import datetime, UTC
-from typing import Dict
 
-# 將 from ..utilities... 改為絕對路徑
-from utilities.auth import get_current_user_uuid
-from utilities.database import get_mongo_db
-from utilities.logger_config import logger
+from ..utilities.database import get_mongo_db
+from ..utilities.auth import get_current_user_uuid
+from ..utilities.logger_config import logger
 
 router = APIRouter()
 

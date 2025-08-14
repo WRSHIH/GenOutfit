@@ -5,17 +5,16 @@ from passlib.context import CryptContext
 
 # 引入我們要測試的 router 和相關的 dependency
 from genoutfit_api.app.change_password import router as change_password_router
-from utilities.database import get_mongo_db
-from utilities.auth import get_current_user_uuid, create_access_token
+from genoutfit_api.utilities.database import get_mongo_db
+from genoutfit_api.utilities.auth import get_current_user_uuid
 
 # --- 模擬資料庫與設定 ---
 
 fake_users_db_collection = []
-TEST_USER_UUID = "test-user-uuid-for-password-change"
-CURRENT_PASSWORD = "current_secure_password"
-NEW_PASSWORD = "new_very_secure_password"
-
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+TEST_USER_UUID = "test-user-uuid-123"
+CURRENT_PASSWORD = "current_password_123"
+NEW_PASSWORD = "new_password_456"
 
 # 模擬 Pymongo 的 Collection 物件
 class MockMongoCollection:
@@ -48,26 +47,24 @@ async def override_get_current_user_uuid():
 
 app = FastAPI()
 app.include_router(change_password_router)
+# 覆寫全域的 dependency
 app.dependency_overrides[get_mongo_db] = override_get_mongo_db
 app.dependency_overrides[get_current_user_uuid] = override_get_current_user_uuid
 
 client = TestClient(app)
 
-# 使用 pytest fixture，在每個需要認證的測試前準備好環境
+# 使用 pytest fixture，在每個測試前準備好一個已註冊的使用者
 @pytest.fixture(autouse=True)
-def setup_test_environment():
+def setup_test_user():
     fake_users_db_collection.clear()
     hashed_password = pwd_context.hash(CURRENT_PASSWORD)
     fake_users_db_collection.append({
         "uuid": TEST_USER_UUID,
-        "email": "testpass@example.com",
+        "email": "test@example.com",
         "password": hashed_password
     })
     yield
     fake_users_db_collection.clear()
-
-# 建立一個認證標頭，供需要登入的測試使用
-auth_headers = {"Authorization": f"Bearer {create_access_token(data={'sub': TEST_USER_UUID})}"}
 
 # --- 測試案例 ---
 
@@ -75,19 +72,23 @@ def test_change_password_successfully():
     """
     測試情境：提供正確的舊密碼和有效的新密碼，應能成功變更
     """
+    # 準備 (Arrange)
     payload = {
         "current_password": CURRENT_PASSWORD,
         "new_password": NEW_PASSWORD
     }
-    # 修正：在請求中加入認證標頭
-    response = client.post("/password", json=payload, headers=auth_headers)
-    
+
+    # 執行 (Act)
+    response = client.post("/password", json=payload)
+
+    # 斷言 (Assert)
     assert response.status_code == 200
     assert response.json() == {"message": "Password updated successfully"}
-    
-    # 驗證資料庫中的密碼是否真的被更新
+
+    # 驗證資料庫中的密碼確實被更新了
     user_in_db = fake_users_db_collection[0]
     assert pwd_context.verify(NEW_PASSWORD, user_in_db["password"])
+    assert not pwd_context.verify(CURRENT_PASSWORD, user_in_db["password"])
 
 def test_change_password_with_wrong_current_password():
     """
@@ -97,11 +98,13 @@ def test_change_password_with_wrong_current_password():
         "current_password": "wrong_current_password",
         "new_password": NEW_PASSWORD
     }
-    # 修正：在請求中加入認證標頭
-    response = client.post("/password", json=payload, headers=auth_headers)
-    
+    response = client.post("/password", json=payload)
     assert response.status_code == 400
-    assert "Incorrect current password" in response.json()["detail"]
+    assert response.json() == {"detail": "Incorrect current password"}
+
+    # 驗證資料庫中的密碼未被更改
+    user_in_db = fake_users_db_collection[0]
+    assert pwd_context.verify(CURRENT_PASSWORD, user_in_db["password"])
 
 def test_change_password_with_invalid_new_password():
     """
@@ -111,32 +114,30 @@ def test_change_password_with_invalid_new_password():
         "current_password": CURRENT_PASSWORD,
         "new_password": "short" # 少於 6 個字元
     }
-    # 修正：在請求中加入認證標頭
-    response = client.post("/password", json=payload, headers=auth_headers)
-    
+    response = client.post("/password", json=payload)
     assert response.status_code == 422
-    # 可以在這裡進一步驗證 Pydantic 的錯誤訊息
+    # 檢查 Pydantic 的驗證錯誤訊息
+    assert "new_password" in response.text
+    assert "String should have at least 6 characters" in response.text
 
 def test_change_password_unauthorized():
     """
     測試情境：未提供 token，應會失敗 (401 Unauthorized)
     """
-    # 為了這個測試，我們需要移除 get_current_user_uuid 的覆寫，
-    # 以便測試原始的、會檢查 token 的依賴。
-    original_override = app.dependency_overrides.pop(get_current_user_uuid, None)
-
-    try:
-        # 提供一個可以通過 Pydantic 驗證的 payload
-        payload = {
-            "current_password": "any_valid_password",
-            "new_password": "another_valid_password"
-        }
-        response = client.post("/password", json=payload)
-        
-        # 現在斷言應該會成功
-        assert response.status_code == 401
-        assert response.json() == {"detail": "Not authenticated"}
-    finally:
-        # 測試結束後，恢復覆寫，以免影響其他測試
-        if original_override:
-            app.dependency_overrides[get_current_user_uuid] = original_override
+    # 建立一個沒有覆寫 get_current_user_uuid 的獨立 app instance 來測試
+    unauthorized_app = FastAPI()
+    unauthorized_app.include_router(change_password_router)
+    unauthorized_app.dependency_overrides[get_mongo_db] = override_get_mongo_db
+    # 注意：這裡沒有覆寫 get_current_user_uuid
+    
+    unauthorized_client = TestClient(unauthorized_app)
+    
+    payload = {
+        "current_password": CURRENT_PASSWORD,
+        "new_password": NEW_PASSWORD
+    }
+    # 不帶 "Authorization" 標頭發送請求
+    response = unauthorized_client.post("/password", json=payload)
+    
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Not authenticated"}

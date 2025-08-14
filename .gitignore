@@ -66,8 +66,3 @@ htmlcov/
 
 # Other app produced files
 uploads/
-deployment/
-uploads/
-mongodb_data/
-elasticsearch_data/
-
