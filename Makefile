@@ -115,6 +115,27 @@ mongodb-stop: ## Stop the mongodb docker container
 mongodb-down: ## Stop and remove the mongodb docker container and related resources
 	cd $(DOCKER_PATH)/mongodb && docker compose -p $(COMPOSE_PROJECT_NAME) -f docker-compose-dev.yml down -v --remove-orphans
 
+
+.PHONY: elasticsearch-up
+elasticsearch-up: ## Start the mongodb docker container
+	cd $(DOCKER_PATH)/elasticsearch && docker compose -p $(COMPOSE_PROJECT_NAME) -f docker-compose-dev.yml up -d
+	cd $(DOCKER_PATH)/elasticsearch && docker compose -p $(COMPOSE_PROJECT_NAME) -f docker-compose-dev.yml logs -f --tail=500	
+
+.PHONY: mongodb-restart
+elasticsearch-restart: ## Restart the mongodb docker container and show the latest 500 logs
+	cd $(DOCKER_PATH)/elasticsearch && docker compose -p $(COMPOSE_PROJECT_NAME) -f docker-compose-dev.yml restart
+	cd $(DOCKER_PATH)/elasticsearch && docker compose -p $(COMPOSE_PROJECT_NAME) -f docker-compose-dev.yml logs -f --tail=500
+
+.PHONY: mongodb-stop
+elasticsearch-stop: ## Stop the mongodb docker container
+	cd $(DOCKER_PATH)/elasticsearch && docker compose -p $(COMPOSE_PROJECT_NAME) -f docker-compose-dev.yml stop
+
+.PHONY: mongodb-down
+elasticsearch-down: ## Stop and remove the mongodb docker container and related resources
+	cd $(DOCKER_PATH)/elasticsearch && docker compose -p $(COMPOSE_PROJECT_NAME) -f docker-compose-dev.yml down -v --remove-orphans
+
+
+
 .PHONY: init-test
 init-test: ## initial the test environment
 	python -m pip install --upgrade plotly async_timeout pytest_asyncio pytest

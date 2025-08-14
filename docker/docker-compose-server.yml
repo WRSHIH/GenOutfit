@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   genoutfit-api:
     image: genoutfit-api:latest

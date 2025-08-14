@@ -1,4 +1,4 @@
-FROM python:3.12-slim-bookworm
+FROM python:3.12.11
 
 # 設定環境變數，防止 Python 寫入 .pyc 檔案，並確保輸出日誌不被緩衝
 ENV PYTHONDONTWRITEBYTECODE 1
@@ -7,12 +7,17 @@ ENV PYTHONUNBUFFERED 1
 # 設定工作目錄
 WORKDIR /app
 
+# Update package lists and install any necessary dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    # Add any other missing libraries here, based on the pip error message
+    && rm -rf /var/lib/apt/lists/*
+
 # 安裝相依套件
 # 首先只複製 requirements.txt 檔案，以利用 Docker 的層快取機制
 # 只有當 requirements.txt 變動時，才會重新執行 pip install
 COPY requirements.txt ./
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --upgrade pip==25.1 && pip install --no-cache-dir -r requirements.txt
 
 # 複製整個應用程式的程式碼到工作目錄
 # 注意：在 docker-compose-dev.yml 中，這個目錄會被 volume 掛載覆蓋，
