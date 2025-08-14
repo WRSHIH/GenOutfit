@@ -259,7 +259,7 @@ class TestVirtualTryOn:
             try_on_service = VirtualTryOn(access_key=access_key, secret_key=secret_key)
             result = try_on_service.post_try_on_task(human_image_path, cloth_image_path)
 
-            assert result is not None, "Execute method should return a URL or None on failure."
+            assert result is not None, "Post try on task method should return a URL or None on failure."
             if result:
                 print(f"Result URL: {result}")
             else:

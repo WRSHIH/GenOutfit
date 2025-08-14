@@ -70,11 +70,13 @@ class VirtualTryOn:
         將本地圖片檔案轉換為 Base64 編碼的字串。
         這是一個靜態方法，因為它不依賴於類別的任何實例狀態。
         """
+        logger.info("Converting image to Base64: %s", file_path)
         try:
             with open(file_path, 'rb') as image_file:
                 binary_data = image_file.read()
                 base64_bytes = base64.b64encode(binary_data)
-                return base64_bytes.decode('utf-8')
+                image_str = base64_bytes.decode('utf-8')
+                return image_str
         except FileNotFoundError:
             logger.error("file not found: %s", file_path)
             return None
@@ -92,11 +94,11 @@ class VirtualTryOn:
             return None
         task_id = task_status_url.split("/")[-1]
         start_time = time.time()
-    
+        logger.info("Start polling task status for task_id: %s at %s", task_id, task_status_url)
         while time.time() - start_time < self.POLL_TIMEOUT_SECONDS:
             try:
                 headers = self._get_auth_header()
-                response = requests.get(status_url, headers=headers)
+                response = requests.get(task_status_url, headers = headers)
                 response.raise_for_status()
                 
                 status_data = response.json()
@@ -113,10 +115,10 @@ class VirtualTryOn:
                     time.sleep(self.POLL_INTERVAL_SECONDS)
 
             except requests.exceptions.HTTPError as e:
-                logger.error("Try on is failed%s", e)
+                logger.error("Try on is failed %s", e)
                 return None
             except Exception as e:
-                logger.error("Try on is failed%s", e)
+                logger.error("Try on is failed %s", e)
                 return None
         
         logger.error("Try on task_id = %s is over time", task_id)
@@ -135,7 +137,10 @@ class VirtualTryOn:
             str | None: 成功時回傳查詢任務URL，失敗則回傳 None。
         """
         logger.info("Try on for person:%s with clothes%s", human_image_url, clothes_image_url)
-        
+        if not os.path.exists(human_image_url):
+            logger.error("human_image_url does not exist: %s", human_image_url)
+        if not os.path.exists(clothes_image_url):
+            logger.error("clothes_image_url does not exist: %s", clothes_image_url) 
         human_image_b64 = self._image_to_base64(human_image_url)
         cloth_image_b64 = self._image_to_base64(clothes_image_url)
 
