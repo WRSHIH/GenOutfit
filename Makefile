@@ -172,7 +172,7 @@ DEPLOY_PATH = deployment
 build-deployment: ## Prepare all files for deploying SIT server
 #mkdir -p $(DEPLOY_PATH)/$(DOCKER_PATH)
 	cp Makefile-server $(DEPLOY_PATH)/Makefile
-	cp .env_dev $(DEPLOY_PATH)/$(DOCKER_PATH)/.env
+	cp .env $(DEPLOY_PATH)/$(DOCKER_PATH)/.env
 	cp $(DOCKER_PATH)/docker-compose-server.yml $(DEPLOY_PATH)/$(DOCKER_PATH)/
 	docker save -o $(DEPLOY_PATH)/$(IMAGE_NAME_API).tar $(IMAGE_NAME_API)
 	@echo "deployment files are at $(DEPLOY_PATH)"
