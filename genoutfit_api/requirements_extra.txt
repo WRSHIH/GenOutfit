@@ -1,0 +1,7 @@
+async_timeout==5.0.1
+httpx==0.28.1
+plotly==6.3.1
+pytest==8.4.1
+pytest_asyncio=1.1.0
+pytest-mock=3.14.1
+

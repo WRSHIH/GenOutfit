@@ -31,7 +31,7 @@ from utilities.auth import get_current_user_uuid
 from utilities.nine_star import NineStarAnalyzer
 from utilities.config import settings
 from utilities.database import get_mongo_db, get_es_client
-from utilities.try_on import VirtualTryOn
+from utilities.try_on import VirtualTryOn, TryOnInfo
 
 from fastapi import Depends, HTTPException
 
@@ -48,8 +48,11 @@ class RecommendationItem(BaseModel):
 class Outfit(BaseModel):
     outfit_id: str
     recommendation_reason: str
-#    items: List[RecommendationItem]
-    try_on_status_url: str
+    items: List[RecommendationItem]
+    try_on_task_id: Optional[str] = None  # Optional field for try-on task ID
+    try_on_status_url: Optional[str] = None  # Optional field for try-on status URL
+    try_on_tokeen: Optional[str] = None  # Optional field for try-on token
+    try_on_task_error_message: Optional[str] = None  # Optional field for try-on task error message
 
 class ResponseType(str, Enum):
     recommendation = "recommendation"
@@ -67,6 +70,10 @@ class RecommendationResponse(BaseModel):
 
 class RecommendationRequest(BaseModel):
     user_query: str = Field(description="User's query for outfit recommendation")
+
+
+
+
 
 
 _recommendation_sys_prompt = None
@@ -96,6 +103,7 @@ class UserQueryAnalysisResult(BaseModel):
 @router.post("/recommendation", response_model=RecommendationResponse,  dependencies=[Depends(get_current_user_uuid)])
 async def recommend_outfits(user_uuid: str = Depends(get_current_user_uuid),
                             user_query: str = Form(..., description="User's query for outfit recommendation"),
+                            need_try_on: bool = Form(True, description="Whether to include virtual try-on images in the response, it it's True, the response will include try-on images status URL and query tokenfor the recommended outfits."),
                             es_client: Elasticsearch = Depends(database.get_es_client),
                             db = Depends(get_mongo_db)): # Add the dependency here
     """
@@ -126,7 +134,7 @@ async def recommend_outfits(user_uuid: str = Depends(get_current_user_uuid),
             logger.info("Lucky color for user %s on %s: %s", user_uuid, user_query_keys.date, lucky_color)
 
         # 3. RAG with Elasticsearch to find suitable outfits
-        recommendations = await get_rag_recommendations(user_uuid, user_query_keys, weather_forecast, lucky_color, es_client)
+        recommendations = await get_rag_recommendations(user_uuid, user_query_keys, weather_forecast, lucky_color, es_client, need_try_on)
 
         return recommendations
 
@@ -183,7 +191,7 @@ def get_image_url(outfit_id: str, retrieved_docs: List[Document]) -> str:
     logger.warning("Image URL not found for outfit_id: %s", outfit_id)
     return "N/A"
 
-async def get_rag_recommendations(user_id: UUID, query_keys: UserQueryAnalysisResult, weather_forecast: WeatherForecast | None, luck_color: str | None = None, es_client = Depends(get_es_client)) -> RecommendationResponse:
+async def get_rag_recommendations(user_id: UUID, query_keys: UserQueryAnalysisResult, weather_forecast: WeatherForecast | None, luck_color: str | None = None, es_client = Depends(get_es_client), need_try_on: bool = True) -> RecommendationResponse:
     """
     Retrieves outfit recommendations using RAG based on analysis and weather.
     This function uses a two-step process:
@@ -306,19 +314,21 @@ async def get_rag_recommendations(user_id: UUID, query_keys: UserQueryAnalysisRe
                 )
                 items_for_outfit.append(item)
             
-            #outfit = Outfit(
-            #    outfit_id = outfit_id,
-            #    recommendation_reason = outfit_plan.get("recommendation_reason", ""),
-            #    items = items_for_outfit
-            #)
-            
-            try_on_image_status_url = try_on_virtual_clothes(personal_image_url, items_for_outfit)    
-            
             outfit = Outfit(
                outfit_id = outfit_id,
                recommendation_reason = outfit_plan.get("recommendation_reason", ""),
-               try_on_status_url = try_on_image_status_url
+               items = items_for_outfit
             )
+            # 虛擬試衣服務
+            if need_try_on:
+                logger.info("Starting virtual try-on for outfit_id: %s", outfit_id)
+                try_on_info = try_on_virtual_clothes(personal_image_url, items_for_outfit)    
+                if try_on_info:
+                    outfit.try_on_task_id = try_on_info.task_id
+                    outfit.try_on_status_url = try_on_info.status_url
+                    outfit.try_on_tokeen = try_on_info.token
+                    outfit.try_on_task_error_message = try_on_info.error_message
+                
             outfits.append(outfit)
             
 
@@ -335,7 +345,7 @@ async def get_rag_recommendations(user_id: UUID, query_keys: UserQueryAnalysisRe
         logger.error("RAG recommendation failed: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail="An error occurred during recommendation.")
     
-def try_on_virtual_clothes(human_image_url: str, clothes_info: list, category: Optional[str] = None) -> str | None:
+def try_on_virtual_clothes(human_image_url: str, clothes_info: list, category: Optional[str] = None) -> TryOnInfo | None:
     """
     將人物模型圖片和服裝圖片傳送到虛擬試衣服務，並返回增加生成的試衣圖片詢問Task status的url。
     """
@@ -352,21 +362,21 @@ def try_on_virtual_clothes(human_image_url: str, clothes_info: list, category: O
         
         # 處理虛擬試衣請求
         if index == len(clothes_info) - 1: #last item
-            try_on_task_status_url = try_on_service.post_try_on_task(human_image_url, clothes_image_url, category)
-            if not try_on_task_status_url:
+            try_on_info = try_on_service.post_try_on_task(human_image_url, clothes_image_url, category)
+            if not try_on_info:
                 logger.error("Failed to create try on task for item: %s", clothes.item_type)
                 return None #give up if any item fails
-            return try_on_task_status_url
+            return try_on_info
         else:
-            try_on_image_url = try_on_service.execute(human_image_url, clothes_image_url, category)
+            try_on_info = try_on_service.execute(human_image_url, clothes_image_url, category)
             #download the image from try_on_image_url of http
-            if not try_on_image_url:
+            if not try_on_info:
                 logger.error("Failed to create try on task for item: %s", clothes.item_type)
                 return None #give up if any item fails
             
             # Download the image from try_on_image_url to a temporary file
             try:
-                response = requests.get(try_on_image_url, stream=True)
+                response = requests.get(try_on_info.image_url, stream=True)
                 response.raise_for_status()  # Raise HTTPError for bad responses (4xx or 5xx)
                 
                 temp_file = tempfile.NamedTemporaryFile(delete=False, suffix=".png")
@@ -378,11 +388,16 @@ def try_on_virtual_clothes(human_image_url: str, clothes_info: list, category: O
                 logger.info("Downloaded try-on image to temp file: %s", human_image_url)
             except requests.exceptions.RequestException as e:
                 logger.error("Failed to download try-on image: %s", e)
-                return None
+                try_on_info.error_message = f"Failed to download try-on image: {e}"
+                return try_on_info #give up if any item fails
             except Exception as e:
                 logger.error("Failed to save try-on image to temp file: %s", e)
-                return None
+                try_on_info.error_message = f"Failed to save try-on image to temp file: {e}"
+                return try_on_info #give up if any item fails
+            
+    
         
+                
 async def get_daily_lucky_color(user_uuid: str, date: datetime.date, db) -> str | None:
     """
     Returns the lucky color for a specific day based on user's profile and Nine Star Astrology.

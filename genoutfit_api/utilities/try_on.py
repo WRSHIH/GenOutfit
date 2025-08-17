@@ -7,6 +7,18 @@ import base64
 from .logger_config import logger
 
 
+class TryOnInfo():
+    """
+    用於存儲虛擬試衣任務的相關資訊。
+    包括任務 ID、狀態 URL、生成的圖片 URL 以及錯誤訊息。
+    """
+    def __init__(self):
+        self.task_id = None
+        self.status_url = None
+        self.token = None
+        self.image_url = None
+        self.error_message = None
+    
 class VirtualTryOn:
     """
     一個用於與 Kling AI 虛擬試衣服務互動的客戶端類別。
@@ -15,7 +27,7 @@ class VirtualTryOn:
     它處理 JWT 權杖的自動生成與刷新、發起試衣任務以及輪詢任務結果。
     """
     API_BASE_URL = "https://api-beijing.klingai.com/v1/images/kolors-virtual-try-on"
-    TOKEN_EXPIRATION_SECONDS = 1800  # 權杖有效期為 30 分鐘
+    TOKEN_EXPIRATION_SECONDS = 3600  # 權杖有效期為 30 分鐘
     POLL_INTERVAL_SECONDS = 5       # 輪詢任務狀態的間隔時間 (秒)
     POLL_TIMEOUT_SECONDS = 300      # 輪詢超時時間 (5 分鐘)
 
@@ -125,7 +137,7 @@ class VirtualTryOn:
         logger.error("Try on task_id = %s is over time", task_id)
         return None
 
-    def post_try_on_task(self, human_image_url: str, clothes_image_url: str, category = None) -> str | None:
+    def post_try_on_task(self, human_image_url: str, clothes_image_url: str, category = None) -> TryOnInfo | None:
         """
         發起一個虛擬試衣任務。
 
@@ -156,9 +168,11 @@ class VirtualTryOn:
         }
         if category:
             task_data["category"] = category
-        
+      
+      
+        headers = self._get_auth_header()
+        try_on_Info = TryOnInfo()  
         try:
-            headers = self._get_auth_header()
             logger.info("post try on task to %s", self.API_BASE_URL)
             response = requests.post(self.API_BASE_URL, headers=headers, json=task_data)
             #response.raise_for_status()
@@ -169,21 +183,27 @@ class VirtualTryOn:
 
             if not task_id:
                 logger.error("Creating Try on task is failed %s", result_data)
-                return None
-            
-            logger.info("Try on task created successfully with ID: %s", task_id)
-            task_status_url = f"{self.API_BASE_URL}/{task_id}"
-            return task_status_url
+                try_on_Info.error_message = result_data.get("message", "Failed to create try on task: No task_id in response")
+            else:
+                logger.info("Try on task created successfully with ID: %s", task_id)
+                task_status_url = f"{self.API_BASE_URL}/{task_id}"
+                try_on_Info.token = self._token
+                try_on_Info.task_id = task_id
+                try_on_Info.status_url = task_status_url
+                
+                
         except requests.exceptions.HTTPError as http_err:
             logger.error("HTTP error occurred while creating try on task: %s", http_err)
-            return None
+            try_on_Info.error_message = f"HTTP error occurred: {http_err}"
         except Exception as e:
             logger.error("An error occurred while creating try on task: %s", e)
-            return None
-
+            try_on_Info.error_message = f"An error occurred: {e}"
+        finally:
+            return try_on_Info
+            
         
 
-    def execute(self, human_image_url: str, clothes_image_url: str, category: str = None) -> str | None:
+    def execute(self, human_image_url: str, clothes_image_url: str, category: str = None) -> TryOnInfo | None:
         """
         執行一次完整的虛擬試衣流程。
 
@@ -196,29 +216,32 @@ class VirtualTryOn:
             str | None: 成功時回傳生成圖片的 URL，失敗則回傳 None。
         """
         try:
-            task_status_url = self.post_try_on_task(human_image_url, clothes_image_url, category)
-            if not task_status_url:
-                logger.error("Failed to create try on task.")
+            try_on_info = self.post_try_on_task(human_image_url, clothes_image_url, category)
+            if not try_on_info:
+                logger.error("Failed to create try on task for internal issue.")
                 return None
+            if not try_on_info.status_url:
+                return try_on_info
             
-            task_id = task_status_url.split("/")[-1]
-            logger.info("Waiting for 5 seconds before polling task status for task_id: %s", task_id)
+            logger.info("Waiting for 5 seconds before polling task status for task_id: %s", try_on_info.task_id)
             time.sleep(5)
             # 開始輪詢任務結果
-            final_status = self._poll_task_status(task_status_url)
+            final_status = self._poll_task_status(try_on_info.status_url)
             if final_status:
                 image_url = final_status['data']['task_result']['images'][0]['url']
-                logger.info("Try on task(%s) completed successfully. Image URL: %s", task_id, image_url)
-                return image_url
+                logger.info("Try on task(%s) completed successfully. Image URL: %s", try_on_info.task_id, image_url)
+                try_on_info.image_url =  image_url
             else:
-                return None
-
+                try_on_info.error_message = "Failed to get first try on getting try-on image."
+            
         except requests.exceptions.HTTPError as http_err:
             logger.error("HTTP error occurred while creating try on task: %s", http_err)
-            return None
+            try_on_info.error_message = f"HTTP error occurred for getting try-on image: {http_err}"
         except Exception as e:
             logger.error("An error occurred while creating try on task: %s", e)
-            return None
+            try_on_info.error_message = f"An error occurred for getting try-one image: {e}"
+        finally:
+            return try_on_info
 
 if __name__ == "__main__":
     access_key = "AeFCB9EfBbYHAdNBTH8eQyKtyQYD8JP8"

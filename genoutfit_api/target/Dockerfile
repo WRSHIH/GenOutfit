@@ -1,4 +1,5 @@
-FROM python:3.12.11
+#FROM python:3.12.11
+FROM python:3.12.11-slim-bookworm
 
 # 設定環境變數，防止 Python 寫入 .pyc 檔案，並確保輸出日誌不被緩衝
 ENV PYTHONDONTWRITEBYTECODE 1
