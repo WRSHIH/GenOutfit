@@ -31,7 +31,7 @@ from utilities.auth import get_current_user_uuid
 from utilities.nine_star import NineStarAnalyzer
 from utilities.config import settings
 from utilities.database import get_mongo_db, get_es_client
-from utilities.try_on import VirtualTryOn, TryOnInfo
+from utilities.fitroom_helper import VirtualTryOn, TryOnInfo, ClothType
 
 from fastapi import Depends, HTTPException
 
@@ -51,7 +51,7 @@ class Outfit(BaseModel):
     items: List[RecommendationItem]
     try_on_task_id: Optional[str] = None  # Optional field for try-on task ID
     try_on_status_url: Optional[str] = None  # Optional field for try-on status URL
-    try_on_tokeen: Optional[str] = None  # Optional field for try-on token
+    try_on_tokeen: Optional[str] = None  # Optional field for try-on token/API key
     try_on_task_error_message: Optional[str] = None  # Optional field for try-on task error message
 
 class ResponseType(str, Enum):
@@ -345,55 +345,104 @@ async def get_rag_recommendations(user_id: UUID, query_keys: UserQueryAnalysisRe
         logger.error("RAG recommendation failed: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail="An error occurred during recommendation.")
     
-def try_on_virtual_clothes(human_image_url: str, clothes_info: list, category: Optional[str] = None) -> TryOnInfo | None:
-    """
-    將人物模型圖片和服裝圖片傳送到虛擬試衣服務，並返回增加生成的試衣圖片詢問Task status的url。
-    """
-    
-#    return f"https://api-beijing.klingai.com/v1/images/kolors-virtual-try-on/fdsafdcv13r09fdsaf93erf" #for test
 
-    try_on_service = VirtualTryOn(access_key=settings.TRY_ON_ACCESS_KEY, secret_key=settings.TRY_ON_SECRET_KEY)
+
+def try_on_virtual_clothes(human_image_url: str, clothes_info: list) -> TryOnInfo | None:
+
+#     """
+#     將人物模型圖片和服裝圖片傳送到虛擬試衣服務，並返回增加生成的試衣圖片詢問Task status的url。
+#     """
     
-    for index, clothes in enumerate(clothes_info):
+    upper_cloth_image_path = None
+    lower_cloth_image_path = None
+    cloth_type = ClothType.UPPER  # Default to upper cloth type
+    
+    
+    for clothes in clothes_info:
         clothes_image_url = clothes.image_url
         if not clothes_image_url:
             logger.warning("Clothes image URL is missing for item: %s", clothes.item_type)
-            return None  # Skip if no image URL is provided
-        
-        # 處理虛擬試衣請求
-        if index == len(clothes_info) - 1: #last item
-            try_on_info = try_on_service.post_try_on_task(human_image_url, clothes_image_url, category)
-            if not try_on_info:
-                logger.error("Failed to create try on task for item: %s", clothes.item_type)
-                return None #give up if any item fails
-            return try_on_info
-        else:
-            try_on_info = try_on_service.execute(human_image_url, clothes_image_url, category)
-            #download the image from try_on_image_url of http
-            if not try_on_info:
-                logger.error("Failed to create try on task for item: %s", clothes.item_type)
-                return None #give up if any item fails
+            return None  # give up if no image URL is provided
             
-            # Download the image from try_on_image_url to a temporary file
-            try:
-                response = requests.get(try_on_info.image_url, stream=True)
-                response.raise_for_status()  # Raise HTTPError for bad responses (4xx or 5xx)
+        if clothes.item_type in ["top"]:
+            cloth_type = ClothType.UPPER
+            upper_cloth_image_path = clothes_image_url
+        elif clothes.item_type in ["bottom"]:
+            if len(clothes_info) == 2:
+                cloth_type = ClothType.COMBO
+                lower_cloth_image_path = clothes_image_url
+            else:
+                cloth_type = ClothType.LOWER
+        elif clothes.item_type in ["dress", "full_set"]:
+            upper_cloth_image_path = clothes.image_url
+            cloth_type = ClothType.FULL_SET
+    
+    try_on_service = VirtualTryOn(settings.TRY_ON_ACCESS_KEY)
+    try_on_info = try_on_service.create_try_on_task(
+        model_image_path=human_image_url,
+        cloth_image_path=upper_cloth_image_path,
+        cloth_type=cloth_type,
+        lower_cloth_image_path=lower_cloth_image_path
+    )
+    if not try_on_info:
+        logger.error("Failed to create try-on task for user image")
+        return None
+    logger.info("try-on result: %s", try_on_info.error_message)
+    return try_on_info
+
+    
+    
+# def try_on_virtual_clothes(human_image_url: str, clothes_info: list, category: Optional[str] = None) -> TryOnInfo | None:
+#     """
+#     將人物模型圖片和服裝圖片傳送到虛擬試衣服務，並返回增加生成的試衣圖片詢問Task status的url。
+#     """
+    
+# #    return f"https://api-beijing.klingai.com/v1/images/kolors-virtual-try-on/fdsafdcv13r09fdsaf93erf" #for test
+
+#     try_on_service = VirtualTryOn(access_key=settings.TRY_ON_ACCESS_KEY, secret_key=settings.TRY_ON_SECRET_KEY)
+    
+#     for index, clothes in enumerate(clothes_info):
+#         clothes_image_url = clothes.image_url
+#         if not clothes_image_url:
+#             logger.warning("Clothes image URL is missing for item: %s", clothes.item_type)
+#             return None  # Skip if no image URL is provided
+        
+#         # 處理虛擬試衣請求
+#         if index == len(clothes_info) - 1: #last item
+#             try_on_info = try_on_service.post_try_on_task(human_image_url, clothes_image_url, category)
+#             if not try_on_info:
+#                 logger.error("Failed to create try on task for item: %s", clothes.item_type)
+#                 return None #give up if any item fails
+#             return try_on_info
+#         else:
+#             try_on_info = try_on_service.execute(human_image_url, clothes_image_url, category)
+#             #download the image from try_on_image_url of http
+#             if not try_on_info:
+#                 logger.error("Failed to create try on task for item: %s", clothes.item_type)
+#                 return None #give up if any item fails
+# #            if not try_on_info.image_url:
+# #                logger.error("Try-on image URL is missing for item: %s", clothes.item_type)
+# #                return try_on_info #give up if any item fails
+#             # Download the image from try_on_image_url to a temporary file
+#             try:
+#                 response = requests.get(try_on_info.image_url, stream=True)
+#                 response.raise_for_status()  # Raise HTTPError for bad responses (4xx or 5xx)
                 
-                temp_file = tempfile.NamedTemporaryFile(delete=False, suffix=".png")
-                with open(temp_file.name, 'wb') as out_file:
-                    shutil.copyfileobj(response.raw, out_file)
+#                 temp_file = tempfile.NamedTemporaryFile(delete=False, suffix=".png")
+#                 with open(temp_file.name, 'wb') as out_file:
+#                     shutil.copyfileobj(response.raw, out_file)
                 
-                # Set the temporary file path as the new human_image_url for the next iteration
-                human_image_url = temp_file.name
-                logger.info("Downloaded try-on image to temp file: %s", human_image_url)
-            except requests.exceptions.RequestException as e:
-                logger.error("Failed to download try-on image: %s", e)
-                try_on_info.error_message = f"Failed to download try-on image: {e}"
-                return try_on_info #give up if any item fails
-            except Exception as e:
-                logger.error("Failed to save try-on image to temp file: %s", e)
-                try_on_info.error_message = f"Failed to save try-on image to temp file: {e}"
-                return try_on_info #give up if any item fails
+#                 # Set the temporary file path as the new human_image_url for the next iteration
+#                 human_image_url = temp_file.name
+#                 logger.info("Downloaded try-on image to temp file: %s", human_image_url)
+#             except requests.exceptions.RequestException as e:
+#                 logger.error("Failed to download try-on image: %s", e)
+#                 try_on_info.error_message = f"Failed to download try-on image: {e}"
+#                 return try_on_info #give up if any item fails
+#             except Exception as e:
+#                 logger.error("Failed to save try-on image to temp file: %s", e)
+#                 try_on_info.error_message = f"Failed to save try-on image to temp file: {e}"
+#                 return try_on_info #give up if any item fails
             
     
         

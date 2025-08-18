@@ -244,9 +244,11 @@ class VirtualTryOn:
             return try_on_info
 
 if __name__ == "__main__":
-    access_key = "AeFCB9EfBbYHAdNBTH8eQyKtyQYD8JP8"
-    secret_key = "NMDyRRRYEPg9gMQrDFNL3HDdhPNLpebr"
+#    access_key = "AeFCB9EfBbYHAdNBTH8eQyKtyQYD8JP8"
+#    secret_key = "NMDyRRRYEPg9gMQrDFNL3HDdhPNLpebr"
 
+    access_key="AttDFfeMpkaFpP3e3rbQkH3mBa8PGb8J"
+    secret_key="PQg4yLeBENEtMPEd4QY4TyFDp888MTQK"
         
     print("Current working directory:", os.getcwd())
     base_dir = os.path.join(os.getcwd(), "genoutfit_api", "tests", "data")

@@ -26,4 +26,4 @@ user_router.include_router(change_password.router)
 router.include_router(auth_router, prefix="/auth", tags=["Authentication"])
 router.include_router(images_router, prefix="/images", tags=["Images"])
 router.include_router(user_router, prefix="/user", tags=["User"])
-router.include_router(recommendation.router, prefix="/recommendation", tags=["Recommendation"])  # Add the new router
+router.include_router(recommendation.router, prefix="/recommendation", tags=["Recommendation"])  # Add the new router~
