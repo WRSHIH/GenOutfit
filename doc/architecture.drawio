@@ -1,0 +1,158 @@
+<mxfile host="65bd71144e">
+    <diagram id="NXVYdI_g_MVo7nNSbT2o" name="Page-1">
+        <mxGraphModel dx="1346" dy="816" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="2" value="&lt;h1&gt;&lt;b&gt;&lt;font style=&quot;font-size: 18px&quot;&gt;GenOutfit APP&lt;/font&gt;&lt;/b&gt;&lt;/h1&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;labelBackgroundColor=none;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+                    <mxGeometry x="80" y="50" width="880" height="150" as="geometry"/>
+                </mxCell>
+                <mxCell id="47" style="edgeStyle=none;shape=flexArrow;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;fillColor=#ffff88;strokeColor=#36393d;" edge="1" parent="1" source="3" target="10">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="270" y="540" as="sourcePoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="3" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;&lt;b&gt;Backend Services&lt;/b&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+                    <mxGeometry x="280" y="320" width="680" height="440" as="geometry"/>
+                </mxCell>
+                <mxCell id="5" value="Login/Sing Up" style="rounded=1;whiteSpace=wrap;html=1;fontStyle=1" vertex="1" parent="1">
+                    <mxGeometry x="110" y="130" width="120" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="6" value="Upload &lt;br&gt;User Photo" style="rounded=1;whiteSpace=wrap;html=1;fontStyle=1" vertex="1" parent="1">
+                    <mxGeometry x="290" y="130" width="120" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="7" value="Upload Clothes" style="rounded=1;whiteSpace=wrap;html=1;fontStyle=1" vertex="1" parent="1">
+                    <mxGeometry x="470" y="130" width="120" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="8" value="Ask Recommendation" style="rounded=1;whiteSpace=wrap;html=1;fontStyle=1" vertex="1" parent="1">
+                    <mxGeometry x="650" y="130" width="120" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="9" value="Outfit Rendering" style="rounded=1;whiteSpace=wrap;html=1;fontStyle=1" vertex="1" parent="1">
+                    <mxGeometry x="820" y="130" width="120" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="10" value="&lt;h1&gt;AI Services&lt;/h1&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+                    <mxGeometry x="80" y="320" width="160" height="440" as="geometry"/>
+                </mxCell>
+                <mxCell id="11" value="Gemini 2.5 Pro" style="rounded=1;whiteSpace=wrap;html=1;fontStyle=1" vertex="1" parent="1">
+                    <mxGeometry x="92.5" y="450" width="135" height="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="13" value="User Profile" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;fontStyle=1" vertex="1" parent="1">
+                    <mxGeometry x="700" y="390" width="120" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="15" value="&lt;h2&gt;&lt;font style=&quot;font-size: 12px;&quot;&gt;Authentication&lt;/font&gt;&lt;/h2&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;" vertex="1" parent="1">
+                    <mxGeometry x="830" y="390" width="120" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="27" value="Vector DB&lt;div&gt;(Elastichsearch)&lt;/div&gt;" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;fontStyle=1" vertex="1" parent="1">
+                    <mxGeometry x="490" y="675" width="100" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="29" value="User Profile DB&lt;br&gt;(MongoDB)" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;fontStyle=1" vertex="1" parent="1">
+                    <mxGeometry x="820" y="680" width="100" height="65" as="geometry"/>
+                </mxCell>
+                <mxCell id="49" style="edgeStyle=none;shape=flexArrow;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fillColor=#ffff88;strokeColor=#36393d;" edge="1" parent="1" source="34" target="3">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="34" value="&lt;h1&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;RESTfull API&lt;/font&gt;&lt;/h1&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=middle;fillColor=#B3FF66;strokeColor=#d6b656;" vertex="1" parent="1">
+                    <mxGeometry x="280" y="240" width="680" height="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="35" value="Clothes Image DB" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;fontStyle=1" vertex="1" parent="1">
+                    <mxGeometry x="660" y="675" width="100" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="37" value="Clothes Upload" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;fontStyle=1" vertex="1" parent="1">
+                    <mxGeometry x="570" y="390" width="120" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="38" value="Outfit Recommandation&lt;div&gt;&lt;br/&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;fontStyle=1" vertex="1" parent="1">
+                    <mxGeometry x="300" y="390" width="250" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="39" value="Clothes Vector Embedding" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;fontStyle=1" vertex="1" parent="1">
+                    <mxGeometry x="570" y="490" width="120" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="40" value="Daily Luck Color&lt;br&gt;(Nine Star)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;fontStyle=1" vertex="1" parent="1">
+                    <mxGeometry x="300" y="490" width="120" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="43" value="Wether Forecast" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;fontStyle=1" vertex="1" parent="1">
+                    <mxGeometry x="430" y="490" width="120" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="44" value="AI Prompt&lt;br&gt;DB" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;fontStyle=1" vertex="1" parent="1">
+                    <mxGeometry x="310" y="675" width="100" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="45" value="Try on&lt;br&gt;(Outfit Diffution)" style="rounded=1;whiteSpace=wrap;html=1;fontStyle=1;verticalAlign=middle;" vertex="1" parent="1">
+                    <mxGeometry x="92.5" y="585" width="135" height="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="46" value="Clothes Search&lt;div&gt;(LanChain - RAG)&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;fontStyle=1" vertex="1" parent="1">
+                    <mxGeometry x="370" y="585" width="120" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="48" style="edgeStyle=none;shape=flexArrow;html=1;fillColor=#ffff88;strokeColor=#36393d;" edge="1" parent="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="519.5856761383086" y="200" as="sourcePoint"/>
+                        <mxPoint x="520" y="240" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="G4Ak4KFO-LuH8qB461yp-49" value="Taurus" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.heart" vertex="1" parent="1">
+                    <mxGeometry x="1000" y="430" width="20" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="G4Ak4KFO-LuH8qB461yp-51" value="Welson" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.flash" vertex="1" parent="1">
+                    <mxGeometry x="1000" y="370" width="20" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="G4Ak4KFO-LuH8qB461yp-53" value="Allen" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.smiley" vertex="1" parent="1">
+                    <mxGeometry x="1000" y="230" width="20" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="G4Ak4KFO-LuH8qB461yp-54" value="steven" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.star" vertex="1" parent="1">
+                    <mxGeometry x="1000" y="490" width="20" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="G4Ak4KFO-LuH8qB461yp-57" value="Gary" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.sun" vertex="1" parent="1">
+                    <mxGeometry x="1000" y="550" width="20" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="G4Ak4KFO-LuH8qB461yp-73" value="Adam" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.moon" vertex="1" parent="1">
+                    <mxGeometry x="1000" y="300" width="20" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="G4Ak4KFO-LuH8qB461yp-76" value="" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.smiley" vertex="1" parent="1">
+                    <mxGeometry x="520" y="394" width="20" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="G4Ak4KFO-LuH8qB461yp-77" value="" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.flash" vertex="1" parent="1">
+                    <mxGeometry x="390" y="490" width="20" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="G4Ak4KFO-LuH8qB461yp-79" value="" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.heart" vertex="1" parent="1">
+                    <mxGeometry x="460" y="585" width="20" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="G4Ak4KFO-LuH8qB461yp-80" value="" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.star" vertex="1" parent="1">
+                    <mxGeometry x="520" y="490" width="20" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="G4Ak4KFO-LuH8qB461yp-82" value="" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.smiley" vertex="1" parent="1">
+                    <mxGeometry x="790" y="394" width="20" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="G4Ak4KFO-LuH8qB461yp-83" value="" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.smiley" vertex="1" parent="1">
+                    <mxGeometry x="920" y="394" width="20" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="G4Ak4KFO-LuH8qB461yp-87" value="" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.moon" vertex="1" parent="1">
+                    <mxGeometry x="750" y="130" width="20" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="G4Ak4KFO-LuH8qB461yp-88" value="" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.moon" vertex="1" parent="1">
+                    <mxGeometry x="565" y="130" width="20" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="G4Ak4KFO-LuH8qB461yp-89" value="" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.moon" vertex="1" parent="1">
+                    <mxGeometry x="207.5" y="130" width="20" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="G4Ak4KFO-LuH8qB461yp-91" value="" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.moon" vertex="1" parent="1">
+                    <mxGeometry x="386.25" y="130" width="20" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="G4Ak4KFO-LuH8qB461yp-92" value="" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.sun" vertex="1" parent="1">
+                    <mxGeometry x="920" y="130" width="20" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="G4Ak4KFO-LuH8qB461yp-93" value="" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.star" vertex="1" parent="1">
+                    <mxGeometry x="660" y="490" width="20" height="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="G4Ak4KFO-LuH8qB461yp-94" value="" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.star" vertex="1" parent="1">
+                    <mxGeometry x="660" y="390" width="20" height="20" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+    <diagram id="27Tr_O1XEEmWn7ipAPNc" name="Page-2">
+        <mxGraphModel dx="1072" dy="571" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>
