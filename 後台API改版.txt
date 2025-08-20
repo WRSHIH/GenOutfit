@@ -1,0 +1,224 @@
+user_query *
+string
+User's query for outfit recommendation
+
+今天中午去台中要穿什麼
+need_try_on
+boolean
+Whether to include virtual try-on images in the response, it it's True, the response will include try-on images status URL and query tokenfor the recommended outfits.
+
+
+false
+Send empty value
+Execute
+Clear
+Responses
+Curl
+
+curl -X 'POST' \
+  'https://f3f7eb8ae8d9.ngrok-free.app/api/recommendation/recommendation' \
+  -H 'accept: application/json' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwOGY2NGU0Yi0xMzQwLTQ0MTItYTkwNS0xNDMyNmEyNGVmM2EiLCJleHAiOjE3NTU0MzgyNDd9.eeFt9PfHLitSRbEhxFTvTl5BXqIn2ec_0_nqXIAcCW0' \
+  -H 'Content-Type: application/x-www-form-urlencoded' \
+  -d 'user_query=%E4%BB%8A%E5%A4%A9%E4%B8%AD%E5%8D%88%E5%8E%BB%E5%8F%B0%E4%B8%AD%E8%A6%81%E7%A9%BF%E4%BB%80%E9%BA%BC&need_try_on=false'
+Request URL
+https://f3f7eb8ae8d9.ngrok-free.app/api/recommendation/recommendation
+Server response
+Code	Details
+200	
+Response body
+Download
+{
+  "type": "recommendation",
+  "overall_summary": "考量到晴朗炎熱的天氣，以及午後可能出現的雷陣雨，我推薦以下三套搭配。這些搭配都以輕便透氣的單品為主，並包含黑色單品。由於天氣炎熱，搭配的重點在於舒適性和易於應付突如其來的降雨。",
+  "outfits": [
+    {
+      "outfit_id": "29a1c26838d146c5b702025385a386db",
+      "recommendation_reason": "這套搭配以黑色的波點中長裙為亮點，裙子的材質輕薄，適合炎熱天氣。搭配素色上衣，可以讓整體造型更簡潔。雖然裙子不防水，但長度適中，即使遇到小雨也不易弄濕。",
+      "items": [
+        {
+          "item_type": "bottom",
+          "image_url": "uploads/outfits/08f64e4b-1340-4412-a905-14326a24ef3a/ba2a296460874c678d386fef7c1d084c_processed.jpg",
+          "style": "midi skirt",
+          "color": [
+            "beige",
+            "black"
+          ],
+          "pattern": "polka dot",
+          "material": [
+            "polyester",
+            "rayon",
+            "viscose"
+          ]
+        },
+        {
+          "item_type": "top",
+          "image_url": "uploads/outfits/08f64e4b-1340-4412-a905-14326a24ef3a/738c292ee01546c782da4d7139b09d63_processed.jpg",
+          "style": "t-shirt",
+          "color": [
+            "white"
+          ],
+          "pattern": "solid",
+          "material": [
+            "cotton"
+          ]
+        }
+      ],
+      "try_on_task_id": null,
+      "try_on_status_url": null,
+      "try_on_tokeen": null,
+      "try_on_task_error_message": null
+    },
+    {
+      "outfit_id": "19a62c75c3184154a183b80e7bebbdbc",
+      "recommendation_reason": "這套搭配以黑色的中長裙為主，裙子材質適合舒適天氣。搭配襯衫可以打造正式的辦公室穿搭，或者搭配一件素色T恤，打造簡潔休閒風格。裙子長度也提供了一定的保護，避免在小雨中弄濕。",
+      "items": [
+        {
+          "item_type": "bottom",
+          "image_url": "uploads/outfits/08f64e4b-1340-4412-a905-14326a24ef3a/e682707aa58b4b4d89d3e17ce3058d5a_processed.jpg",
+          "style": "midi skirt",
+          "color": [
+            "black"
+          ],
+          "pattern": "solid",
+          "material": [
+            "polyester",
+            "rayon"
+          ]
+        },
+        {
+          "item_type": "top",
+          "image_url": "uploads/outfits/08f64e4b-1340-4412-a905-14326a24ef3a/a503b040217a47b2aabc18dcf2dc234b_processed.jpg",
+          "style": "shirt",
+          "color": [
+            "blue"
+          ],
+          "pattern": "solid",
+          "material": [
+            "cotton"
+          ]
+        }
+      ],
+      "try_on_task_id": null,
+      "try_on_status_url": null,
+      "try_on_tokeen": null,
+      "try_on_task_error_message": null
+    },
+    {
+      "outfit_id": "cb93e293c94042008410409c1e3cbd67",
+      "recommendation_reason": "這套搭配以淺藍色丹寧短褲為主，搭配黑色腰帶。丹寧短褲透氣性良好，適合炎熱天氣。搭配素色上衣，打造輕鬆休閒風格。雖然丹寧材質不防水，但短褲的設計在雨天也相對容易乾燥。",
+      "items": [
+        {
+          "item_type": "bottom",
+          "image_url": "uploads/outfits/08f64e4b-1340-4412-a905-14326a24ef3a/3ea55e0fdf9c4227b9e666ba8a1c45ac_processed.jpg",
+          "style": "denim shorts",
+          "color": [
+            "light_blue"
+          ],
+          "pattern": "solid",
+          "material": [
+            "denim"
+          ]
+        },
+        {
+          "item_type": "accessory",
+          "image_url": "uploads/outfits/08f64e4b-1340-4412-a905-14326a24ef3a/3ea55e0fdf9c4227b9e666ba8a1c45ac_processed.jpg",
+          "style": "belt",
+          "color": [
+            "black"
+          ],
+          "pattern": "solid",
+          "material": [
+            "fabric"
+          ]
+        },
+        {
+          "item_type": "top",
+          "image_url": "uploads/outfits/08f64e4b-1340-4412-a905-14326a24ef3a/d0a2070f8bd8496fa19ca56ce5b02cb2_processed.jpg",
+          "style": "t-shirt",
+          "color": [
+            "pink"
+          ],
+          "pattern": "solid",
+          "material": [
+            "cotton"
+          ]
+        }
+      ],
+      "try_on_task_id": null,
+      "try_on_status_url": null,
+      "try_on_tokeen": null,
+      "try_on_task_error_message": null
+    }
+  ]
+}
+Response headers
+ access-control-allow-credentials: true 
+ access-control-allow-origin: https://f3f7eb8ae8d9.ngrok-free.app 
+ content-length: 3147 
+ content-type: application/json 
+ date: Sun,17 Aug 2025 12:44:57 GMT 
+ ngrok-agent-ips: 123.192.32.216 
+ server: uvicorn 
+ vary: Origin 
+Responses
+Code	Description	Links
+200	
+Successful Response
+
+Media type
+
+application/json
+Controls Accept header.
+Example Value
+Schema
+{
+  "type": "recommendation",
+  "overall_summary": "string",
+  "outfits": [
+    {
+      "outfit_id": "string",
+      "recommendation_reason": "string",
+      "items": [
+        {
+          "item_type": "string",
+          "image_url": "string",
+          "style": "string",
+          "color": [
+            "string"
+          ],
+          "pattern": "string",
+          "material": [
+            "string"
+          ]
+        }
+      ],
+      "try_on_task_id": "string",
+      "try_on_status_url": "string",
+      "try_on_tokeen": "string",
+      "try_on_task_error_message": "string"
+    }
+  ]
+}
+No links
+422	
+Validation Error
+
+Media type
+
+application/json
+Example Value
+Schema
+{
+  "detail": [
+    {
+      "loc": [
+        "string",
+        0
+      ],
+      "msg": "string",
+      "type": "string"
+    }
+  ]
+}
+No links
